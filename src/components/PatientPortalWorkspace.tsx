@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, CalendarDays, CheckCircle2, ClipboardList, FileText, MessageCircle, Send, ShieldCheck, Clock3, Dumbbell, Home, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { AccountDeletionRequest } from './AccountDeletionRequest';
 import { EXERCISE_ATLAS } from '../assets/exerciseAtlas';
 import { BELL_EXERCISE_IMAGES } from '../assets/bellExerciseImages';
 import { BELL_SMILE_IMAGE } from '../assets/bellSmileImage';
@@ -156,6 +157,7 @@ export const PatientPortalWorkspace:React.FC<{patientId:string;patientName:strin
       </div>}
       {tab==='mensagens'&&<PortalCard title="Fale com seu fisioterapeuta" icon={<MessageCircle className="text-blue-700"/>}><p className="mb-3 text-sm text-slate-500">Use este espaço para dúvidas sobre orientações e exercícios. Em caso de urgência, procure atendimento imediato.</p><div ref={messagesListRef} className="mb-4 max-h-[420px] space-y-3 overflow-y-auto overscroll-contain rounded-xl bg-slate-50 p-3">{messages.length===0?<p className="py-6 text-center text-sm text-slate-500">Ainda não há mensagens nesta conversa.</p>:messages.map(m=><div key={m.id} className={`flex ${m.sender_role==='patient'?'justify-end':'justify-start'}`}><div className={`max-w-[85%] rounded-xl p-3 ${m.sender_role==='patient'?'bg-blue-700 text-white':'border bg-white text-slate-800'}`}><p className="whitespace-pre-wrap text-sm">{m.body}</p><p className={`mt-1 text-right text-[10px] ${m.sender_role==='patient'?'text-blue-100':'text-slate-400'}`}>{m.sender_role==='patient'?'Você':'Fisioterapeuta'} · {dateTimePt(m.created_at)}</p></div></div>)}</div><form onSubmit={sendMessage} className="space-y-2"><textarea required maxLength={2000} rows={3} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Digite sua mensagem..." className="w-full rounded-xl border border-slate-300 p-3 text-sm"/><div className="flex items-center justify-between gap-2"><span className="text-xs text-slate-400">{draft.length}/2000</span><button disabled={sending||!draft.trim()} className="rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Send className="mr-2 inline" size={15}/>{sending?'Enviando...':'Enviar mensagem'}</button></div></form></PortalCard>}
     </>}
+    <AccountDeletionRequest accountType="paciente" />
     <p className="flex items-start gap-2 text-xs text-slate-400"><ShieldCheck size={15} className="shrink-0"/> Conteúdo individual e protegido. As informações exibidas foram liberadas pelo seu fisioterapeuta.</p>
   </div>;
 };
