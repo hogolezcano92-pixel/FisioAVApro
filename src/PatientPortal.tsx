@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { Logo } from './components/Logo';
+import { PasswordRecoveryPage } from './components/PasswordRecoveryPage';
 import { PatientPortalWorkspace } from './components/PatientPortalWorkspace';
 import { FileText, Activity, LogOut, Lock, Download, ShieldCheck, UserRound, CalendarDays, AlertCircle, LoaderCircle } from 'lucide-react';
 
@@ -116,6 +117,30 @@ export default function PatientPortal() {
     finally { setBusy(false); }
   };
 
+  const handleForgotPassword = async () => {
+    setError(''); setMessage('');
+    if (!email.trim()) {
+      setError('Informe seu e-mail para receber o link de recuperação.');
+      return;
+    }
+    if (!supabase) {
+      setError('O serviço de recuperação não está disponível neste ambiente.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin + '/paciente?recovery=1',
+      });
+      if (recoveryError) throw recoveryError;
+      setMessage('Se este e-mail estiver cadastrado, enviaremos um link para redefinir sua senha. Verifique também a caixa de spam.');
+    } catch (e) {
+      setError(getPortalErrorMessage(e, 'Não foi possível solicitar a recuperação de senha.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleAnonymousAccess = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
@@ -164,6 +189,10 @@ export default function PatientPortal() {
 
   const signOut = async () => { if (supabase) await supabase.auth.signOut(); setPortalData(null); setUserId(null); };
 
+  if (new URLSearchParams(window.location.search).get('recovery') === '1') {
+    return <PasswordRecoveryPage accountType="patient" />;
+  }
+
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-600"><LoaderCircle className="animate-spin mr-2 inline" /> Carregando área do paciente...</div>;
 
   return (
@@ -188,6 +217,7 @@ export default function PatientPortal() {
                 <form onSubmit={handleAuth} className="space-y-4">
                   <label className="block text-sm font-medium">E-mail<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="seuemail@exemplo.com" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"/></label>
                   <label className="block text-sm font-medium">Senha<input required type="password" minLength={8} autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='login'?'Sua senha':'Crie uma senha com pelo menos 8 caracteres'} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"/></label>
+                  {mode === 'login' && <button type="button" onClick={() => void handleForgotPassword()} disabled={busy} className="text-xs font-semibold text-[#1D4ED8] hover:underline disabled:opacity-50">Esqueci minha senha</button>}
                   <button disabled={busy} className="w-full rounded-xl bg-[#1D4ED8] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy?'Aguarde...':mode==='login'?'Entrar com e-mail e senha':'Criar minha conta'}</button>
                 </form>
               </section>
