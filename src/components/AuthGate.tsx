@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, ShieldCheck, UserCheck } from 'lucide-react';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   createSessionModeUser,
   signInWithSupabase,
@@ -25,6 +25,31 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
+
+  const handleForgotPassword = async () => {
+    setErrorMsg('');
+    setInfoMsg('');
+    if (!email.trim()) {
+      setErrorMsg('Informe seu e-mail profissional para receber o link de recuperação.');
+      return;
+    }
+    if (!supabase) {
+      setErrorMsg('O serviço de recuperação não está disponível neste ambiente.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin + '/?recovery=1',
+      });
+      if (error) throw error;
+      setInfoMsg('Se este e-mail estiver cadastrado, enviaremos um link para redefinir sua senha. Verifique também a caixa de spam.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Não foi possível solicitar a recuperação de senha.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,6 +207,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                   className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-[#1D4ED8] focus:outline-none"
                 />
               </div>
+            )}
+
+            {isSupabaseConfigured && mode === 'login' && (
+              <button type="button" onClick={() => void handleForgotPassword()} disabled={loading} className="text-xs font-semibold text-[#1D4ED8] hover:underline disabled:opacity-50">
+                Esqueci minha senha
+              </button>
             )}
 
             {errorMsg && (
