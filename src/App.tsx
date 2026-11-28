@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { AssessmentWorkspace } from './components/AssessmentWorkspace';
 import { AuthGate } from './components/AuthGate';
+import { PasswordRecoveryPage } from './components/PasswordRecoveryPage';
 import { ConfirmModal } from './components/ConfirmModal';
 import { Dashboard } from './components/Dashboard';
 import { DocumentPreviewModal } from './components/DocumentPreviewModal';
@@ -590,6 +591,10 @@ export default function App() {
       confirmLabel: 'Excluir registro',
     };
   })();
+
+  if (new URLSearchParams(window.location.search).get('recovery') === '1') {
+    return <PasswordRecoveryPage accountType="professional" />;
+  }
 
   if (checkingAuth) {
     return (
