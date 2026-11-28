@@ -8,6 +8,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { AccountDeletionRequest } from './AccountDeletionRequest';
 import {
   buildClinicalBackupPayload,
   ClinicalStoreSnapshot,
@@ -100,6 +101,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       </section>
+
+      <AccountDeletionRequest accountType="profissional" />
 
       {/* Supabase Persistence Status */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
