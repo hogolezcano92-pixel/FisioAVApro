@@ -82,7 +82,7 @@ function isAssessmentPayload(value: unknown): value is AssessmentRecord {
 export interface AssessmentPdfImportResult {
   assessment: AssessmentRecord;
   extractedText: string;
-  mode: 'dados_estruturados' | 'leitura_textual';
+  mode: 'dados_estruturados' | 'leitura_textual' | 'leitura_ocr';
   recognizedFields: number;
 }
 
@@ -137,18 +137,54 @@ export async function parseAssessmentPdf(
       if (text) pageLines.push(text);
     });
   }
-  const extractedText = pageLines.join('\n');
+
+  let extractedText = pageLines.join('\n');
+  let mode: AssessmentPdfImportResult['mode'] = 'leitura_textual';
   if (extractedText.replace(/\s/g, '').length < 40) {
-    throw new Error('Este PDF parece ser digitalizado como imagem ou não contém texto selecionável. É necessário OCR; esta versão não utiliza IA e ainda não processa PDFs escaneados.');
+    if (pdf.numPages > 40) {
+      throw new Error('O PDF digitalizado tem mais de 40 páginas. Divida o arquivo em partes menores para realizar o OCR com segurança.');
+    }
+    let worker: { recognize: (image: HTMLCanvasElement) => Promise<{ data: { text: string } }>; terminate: () => Promise<void> } | null = null;
+    try {
+      // O mecanismo de OCR é carregado sob demanda e processa as páginas localmente no navegador.
+      // @ts-expect-error módulo ESM remoto carregado apenas quando o PDF não possui texto selecionável
+      const tesseract = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.esm.min.js') as {
+        createWorker: (language: string) => Promise<typeof worker>;
+      };
+      worker = await tesseract.createWorker('por') as typeof worker;
+      const ocrLines: string[] = [];
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 1.8 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Não foi possível preparar a página para OCR.');
+        await page.render({ canvasContext: context, viewport, canvas } as Parameters<typeof page.render>[0]).promise;
+        const result = await worker!.recognize(canvas);
+        if (result.data.text.trim()) ocrLines.push(result.data.text.trim());
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      extractedText = ocrLines.join('\n');
+      mode = 'leitura_ocr';
+    } catch (error) {
+      throw new Error(error instanceof Error
+        ? `Não foi possível aplicar OCR neste PDF. Verifique sua conexão e tente novamente. Detalhe: ${error.message}`
+        : 'Não foi possível aplicar OCR neste PDF. Verifique sua conexão e tente novamente.');
+    } finally {
+      if (worker) await worker.terminate().catch(() => undefined);
+    }
+    if (extractedText.replace(/\s/g, '').length < 20) {
+      throw new Error('O OCR não conseguiu reconhecer texto suficiente. Tente um PDF com maior resolução, páginas sem cortes e boa iluminação.');
+    }
+    pageLines.splice(0, pageLines.length, ...extractedText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean));
   }
 
   const specialty = SPECIALTIES.find((item) =>
     normalize(extractedText).includes(normalize(`${item.code}. ${item.name}`))
-  );
-  if (!specialty) {
-    throw new Error('Não foi possível identificar a especialidade. Importe um PDF de avaliação gerado pelo FisioAVApro.');
-  }
-
+  ) || SPECIALTIES.find((item) => item.id === 'ortopedia')!;
   const assessment = createNewAssessment(specialty.id as SpecialtyId, patient);
   const allLabels = [...FIELD_LABELS, ...specialty.anamnesisFields.map((field) => field.label), ...specialty.physicalExamFields.map((field) => field.label)];
   const get = (label: string) => readField(pageLines, label, allLabels);
@@ -176,7 +212,7 @@ export async function parseAssessmentPdf(
 
   assessment.baseAnamnesis.chiefComplaint = get('Queixa Principal');
   assessment.baseAnamnesis.hma = get('História da Doença Atual (HDA)');
-  assessment.baseAnamnesis.clinicalHistory = get('História Clínica e Comorbidades');
+  assessment.baseAnamnesis.clinicalHistory = get('História Clínica e Comorbidades') || (normalize(extractedText).includes('historia clinica') ? extractedText : '');
   assessment.baseAnamnesis.medicalDiagnosis = get('Diagnóstico Médico Informado');
   assessment.baseAnamnesis.surgicalTraumaticHistory = get('Histórico Cirúrgico e Traumático');
   assessment.baseAnamnesis.medications = get('Medicamentos em Uso');
@@ -193,7 +229,7 @@ export async function parseAssessmentPdf(
   assessment.synthesis.precautionsAndContraindications = get('Precauções e Contraindicações');
   assessment.synthesis.functionalPrognosis = get('Prognóstico Funcional');
   assessment.synthesis.patientGuidance = get('Orientações ao Paciente / Família');
-  assessment.synthesis.observations = get('Observações Gerais');
+  assessment.synthesis.observations = get('Observações Gerais') || (!SPECIALTIES.some((item) => normalize(extractedText).includes(normalize(`${item.code}. ${item.name}`))) ? 'Documento externo importado. Conteúdo extraído integralmente para conferência e classificação manual.' : '');
 
   const vitalMap: Array<[keyof typeof assessment.vitalSigns, string]> = [
     ['heartRateBpm', get('Frequência Cardíaca').replace(/\s*bpm/i, '')],
@@ -242,5 +278,5 @@ export async function parseAssessmentPdf(
 
   if (!identification.fullName) identification.fullName = patient.fullName;
   if (!identification.evaluationDate) identification.evaluationDate = new Date().toISOString().slice(0, 10);
-  return { assessment, extractedText, mode: 'leitura_textual', recognizedFields };
+  return { assessment, extractedText, mode, recognizedFields };
 }
