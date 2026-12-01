@@ -1146,3 +1146,147 @@ export function generateClinicalReportPdf(params: {
     )
   );
 }
+
+
+export function generateMonthlyAppointmentsPdf(params: {
+  appointments: AppointmentRecord[];
+  patients: PatientRecord[];
+  evolutions: DailyEvolutionRecord[];
+  month: string;
+  reportType: 'administrativo' | 'clinico';
+}) {
+  const monthAppointments = params.appointments
+    .filter((item) => item.scheduledDate.startsWith(params.month))
+    .sort((a, b) => `${a.scheduledDate}T${a.scheduledTime}`.localeCompare(`${b.scheduledDate}T${b.scheduledTime}`));
+  const patientById = new Map(params.patients.map((item) => [item.id, item]));
+  const monthDate = new Date(`${params.month}-01T12:00:00`);
+  const monthLabel = monthDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const reportDate = new Date().toISOString().split('T')[0];
+  const realized = monthAppointments.filter((item) => item.status === 'realizado');
+  const uniquePatients = new Set(monthAppointments.map((item) => item.patientId));
+  const totalMinutes = realized.reduce((sum, item) => sum + (Number(item.durationMinutes) || 0), 0);
+  const statusLabels: Record<AppointmentRecord['status'], string> = {
+    agendado: 'Agendado',
+    realizado: 'Realizado',
+    falta: 'Falta',
+    cancelado: 'Cancelado',
+    remarcado: 'Remarcado',
+  };
+  const perPatient = new Map<string, { name: string; total: number; realized: number; minutes: number }>();
+  monthAppointments.forEach((item) => {
+    const current = perPatient.get(item.patientId) || {
+      name: patientById.get(item.patientId)?.fullName || 'Paciente não identificado',
+      total: 0,
+      realized: 0,
+      minutes: 0,
+    };
+    current.total += 1;
+    if (item.status === 'realizado') {
+      current.realized += 1;
+      current.minutes += Number(item.durationMinutes) || 0;
+    }
+    perPatient.set(item.patientId, current);
+  });
+  const pdf = new ClinicalPdfBuilder(
+    params.reportType === 'clinico' ? 'RELATÓRIO CLÍNICO MENSAL DE ATENDIMENTOS' : 'RELATÓRIO ADMINISTRATIVO MENSAL',
+    'Consolidado mensal',
+    'Todos os pacientes',
+    reportDate
+  );
+
+  pdf.addSectionTitle('1. Resumo do Período');
+  pdf.addKeyValueGrid([
+    { label: 'Competência', value: monthLabel },
+    { label: 'Atendimentos registrados', value: String(monthAppointments.length) },
+    { label: 'Sessões realizadas', value: String(realized.length) },
+    { label: 'Pacientes no relatório', value: String(uniquePatients.size) },
+    { label: 'Faltas', value: String(monthAppointments.filter((item) => item.status === 'falta').length) },
+    { label: 'Cancelados', value: String(monthAppointments.filter((item) => item.status === 'cancelado').length) },
+    { label: 'Agendados', value: String(monthAppointments.filter((item) => item.status === 'agendado').length) },
+    { label: 'Remarcados', value: String(monthAppointments.filter((item) => item.status === 'remarcado').length) },
+    { label: 'Tempo total de sessões realizadas', value: `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}min` },
+  ]);
+
+  pdf.addSectionTitle('2. Resumo por Paciente');
+  if (perPatient.size) {
+    pdf.addTable(
+      ['Paciente', 'Registros', 'Realizados', 'Tempo realizado'],
+      [...perPatient.values()]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((item) => [item.name, String(item.total), String(item.realized), `${Math.floor(item.minutes / 60)}h ${item.minutes % 60}min`])
+    );
+  } else {
+    pdf.addTextBlock('Pacientes', 'Nenhum paciente com atendimento registrado neste mês.');
+  }
+
+  pdf.addSectionTitle(`3. Relação de Atendimentos (${monthAppointments.length})`);
+  if (monthAppointments.length) {
+    pdf.addTable(
+      ['Data', 'Hora', 'Paciente', 'Tipo', 'Especialidade', 'Duração', 'Status', 'Modalidade'],
+      monthAppointments.map((item) => [
+        formatDatePtBr(item.scheduledDate),
+        item.scheduledTime || '-',
+        patientById.get(item.patientId)?.fullName || 'Paciente não identificado',
+        item.appointmentType === 'avaliacao' ? 'Avaliação' : 'Sessão',
+        SPECIALTIES_BY_ID[item.specialtyId]?.shortName || item.specialtyId,
+        `${item.durationMinutes} min`,
+        statusLabels[item.status],
+        item.attendanceMode || '-',
+      ])
+    );
+  } else {
+    pdf.addTextBlock('Atendimentos', 'Não há atendimentos registrados para este mês.');
+  }
+
+  if (params.reportType === 'clinico') {
+    pdf.addSectionTitle('4. Evoluções e Registros Clínicos');
+    monthAppointments.forEach((appointment, index) => {
+      const patientName = patientById.get(appointment.patientId)?.fullName || 'Paciente não identificado';
+      const linkedEvolutions = params.evolutions.filter(
+        (item) => item.patientId === appointment.patientId && item.date === appointment.scheduledDate
+      );
+      pdf.addSectionTitle(`Atendimento ${index + 1} — ${patientName} — ${formatDatePtBr(appointment.scheduledDate)}`);
+      pdf.addKeyValueGrid([
+        { label: 'Horário', value: appointment.scheduledTime || 'Não informado' },
+        { label: 'Situação', value: statusLabels[appointment.status] },
+        { label: 'Especialidade', value: SPECIALTIES_BY_ID[appointment.specialtyId]?.name || appointment.specialtyId },
+        { label: 'Modalidade', value: appointment.attendanceMode },
+      ]);
+      if (appointment.notes) pdf.addTextBlock('Observações do atendimento', appointment.notes);
+      if (linkedEvolutions.length) {
+        linkedEvolutions.forEach((evolution, evolutionIndex) => {
+          pdf.addTextBlock(`Evolução clínica ${evolutionIndex + 1} — ${evolution.time || 'Horário não informado'}`, '');
+          pdf.addTextBlock('Queixa relatada', evolution.reportedComplaint);
+          pdf.addTextBlock('Condição clínica inicial', evolution.initialClinicalCondition);
+          pdf.addTextBlock('Sinais vitais iniciais', evolution.vitalSignsBefore);
+          pdf.addTextBlock('Condutas realizadas', evolution.proceduresPerformed);
+          pdf.addTextBlock('Recursos utilizados', evolution.resourcesUsed);
+          const exercises = evolution.exercises
+            .filter((item) => item.exercise.trim())
+            .map((item) => [item.exercise, item.sets && `${item.sets} séries`, item.reps && `${item.reps} repetições`, item.timeOrLoad, item.intensity && `intensidade ${item.intensity}`].filter(Boolean).join(' — '))
+            .join('; ');
+          pdf.addTextBlock('Exercícios', exercises);
+          pdf.addTextBlock('Resposta do paciente', evolution.patientResponse);
+          pdf.addTextBlock('Intercorrências', evolution.intercurrences);
+          pdf.addTextBlock('Condição ao término', evolution.endingCondition);
+          pdf.addTextBlock('Sinais vitais finais', evolution.vitalSignsAfter);
+          pdf.addTextBlock('Orientações domiciliares', evolution.guidance);
+          pdf.addTextBlock('Observações clínicas', evolution.observations);
+        });
+      } else if (!appointment.notes) {
+        pdf.addTextBlock('Evolução clínica', 'Não foi encontrada evolução salva para este paciente nesta data.');
+      }
+    });
+  }
+
+  pdf.addSignatureBlock();
+  const safeMonth = params.month.replace('-', '_');
+  return pdf.finalizeAndSave(
+    buildPdfFileName(
+      params.reportType === 'clinico' ? 'Relatorio_Clinico_Mensal' : 'Relatorio_Administrativo_Mensal',
+      'Todos_Pacientes',
+      safeMonth,
+      reportDate
+    )
+  );
+}
