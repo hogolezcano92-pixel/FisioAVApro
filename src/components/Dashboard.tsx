@@ -835,7 +835,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (!/^\\d{4}-\\d{2}$/.test(monthlyReportMonth)) {
+                    if (monthlyReportMonth.length !== 7 || monthlyReportMonth[4] !== '-' || !/^[0-9]{4}-[0-9]{2}$/.test(monthlyReportMonth)) {
                       setMonthlyReportError('Selecione um mês válido para gerar o relatório.');
                       return;
                     }
