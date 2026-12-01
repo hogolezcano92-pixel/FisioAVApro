@@ -1154,9 +1154,16 @@ export function generateMonthlyAppointmentsPdf(params: {
   evolutions: DailyEvolutionRecord[];
   month: string;
   reportType: 'administrativo' | 'clinico';
+  patientId?: string;
 }) {
+  const selectedPatient = params.patientId && params.patientId !== 'todos'
+    ? params.patients.find((item) => item.id === params.patientId)
+    : undefined;
   const monthAppointments = params.appointments
-    .filter((item) => item.scheduledDate.startsWith(params.month))
+    .filter((item) =>
+      item.scheduledDate.startsWith(params.month) &&
+      (!params.patientId || params.patientId === 'todos' || item.patientId === params.patientId)
+    )
     .sort((a, b) => `${a.scheduledDate}T${a.scheduledTime}`.localeCompare(`${b.scheduledDate}T${b.scheduledTime}`));
   const patientById = new Map(params.patients.map((item) => [item.id, item]));
   const monthDate = new Date(`${params.month}-01T12:00:00`);
@@ -1190,7 +1197,7 @@ export function generateMonthlyAppointmentsPdf(params: {
   const pdf = new ClinicalPdfBuilder(
     params.reportType === 'clinico' ? 'RELATÓRIO CLÍNICO MENSAL DE ATENDIMENTOS' : 'RELATÓRIO ADMINISTRATIVO MENSAL',
     'Consolidado mensal',
-    'Todos os pacientes',
+    selectedPatient?.fullName || 'Todos os pacientes',
     reportDate
   );
 
@@ -1199,6 +1206,7 @@ export function generateMonthlyAppointmentsPdf(params: {
     { label: 'Competência', value: monthLabel },
     { label: 'Atendimentos registrados', value: String(monthAppointments.length) },
     { label: 'Sessões realizadas', value: String(realized.length) },
+    { label: 'Paciente selecionado', value: selectedPatient?.fullName || 'Todos os pacientes' },
     { label: 'Pacientes no relatório', value: String(uniquePatients.size) },
     { label: 'Faltas', value: String(monthAppointments.filter((item) => item.status === 'falta').length) },
     { label: 'Cancelados', value: String(monthAppointments.filter((item) => item.status === 'cancelado').length) },
@@ -1284,7 +1292,7 @@ export function generateMonthlyAppointmentsPdf(params: {
   return pdf.finalizeAndSave(
     buildPdfFileName(
       params.reportType === 'clinico' ? 'Relatorio_Clinico_Mensal' : 'Relatorio_Administrativo_Mensal',
-      'Todos_Pacientes',
+      selectedPatient ? selectedPatient.fullName.replace(/[^a-zA-Z0-9_-]+/g, '_') : 'Todos_Pacientes',
       safeMonth,
       reportDate
     )
