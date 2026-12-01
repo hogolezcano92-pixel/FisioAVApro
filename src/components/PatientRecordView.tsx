@@ -942,7 +942,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
             </div>
 
             <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
-              A leitura é feita localmente no navegador, sem IA e sem enviar o PDF para serviços externos. PDFs digitalizados como imagem não são reconhecidos nesta versão.
+              PDFs com texto e PDFs digitalizados (páginas em imagem) são aceitos. Quando necessário, o OCR em português é executado no navegador; o arquivo não é enviado para serviços externos. Na primeira utilização, é necessário baixar o mecanismo de OCR.
             </div>
 
             <input
@@ -970,7 +970,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                   setImportedPdf(file);
                   setImportedAssessment(result.assessment);
                   if (result.mode === 'leitura_textual') {
-                    setImportPdfError('PDF antigo reconhecido por leitura textual. Campos e tabelas que não puderam ser identificados permanecerão vazios; confira a ficha antes de confirmar.');
+                    setImportPdfError(result.mode === 'leitura_ocr' ? 'PDF digitalizado reconhecido por OCR. Confira nomes, datas, números e dados clínicos, pois o reconhecimento de imagens pode apresentar erros. O conteúdo que não foi classificado automaticamente ficará disponível para conferência.' : 'Documento lido por extração textual. Campos e tabelas que não puderam ser identificados permanecerão vazios; confira a ficha antes de confirmar.');
                   }
                 } catch (error) {
                   setImportPdfError(error instanceof Error ? error.message : 'Não foi possível ler o PDF.');
