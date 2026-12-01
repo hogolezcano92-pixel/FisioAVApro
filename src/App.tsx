@@ -655,6 +655,9 @@ export default function App() {
               patientsCount={snapshot.patients.length}
               documentsCount={snapshot.documents.length}
               evolutionsCount={snapshot.evolutions.length}
+              appointments={snapshot.appointments}
+              patients={snapshot.patients}
+              evolutions={snapshot.evolutions}
               onOpenSpecialty={(id, initialStep) => openSpecialty(id, initialStep)}
               onNavigate={handleNavigate}
               onRequestClearAssessment={(specialtyId) =>
