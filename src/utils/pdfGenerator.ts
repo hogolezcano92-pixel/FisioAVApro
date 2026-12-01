@@ -1255,7 +1255,7 @@ export function generateMonthlyAppointmentsPdf(params: {
       if (appointment.notes) pdf.addTextBlock('Observações do atendimento', appointment.notes);
       if (linkedEvolutions.length) {
         linkedEvolutions.forEach((evolution, evolutionIndex) => {
-          pdf.addTextBlock(`Evolução clínica ${evolutionIndex + 1} — ${evolution.time || 'Horário não informado'}`, '');
+          pdf.addSectionTitle(`Evolução clínica ${evolutionIndex + 1} — ${evolution.time || 'Horário não informado'}`);
           pdf.addTextBlock('Queixa relatada', evolution.reportedComplaint);
           pdf.addTextBlock('Condição clínica inicial', evolution.initialClinicalCondition);
           pdf.addTextBlock('Sinais vitais iniciais', evolution.vitalSignsBefore);
