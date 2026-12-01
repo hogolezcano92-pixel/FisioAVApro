@@ -166,6 +166,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
   const [monthlyReportType, setMonthlyReportType] = useState<'administrativo' | 'clinico'>('administrativo');
+  const [monthlyReportPatientId, setMonthlyReportPatientId] = useState('todos');
   const [monthlyReportError, setMonthlyReportError] = useState('');
 
   const filteredSpecialties = useMemo(() => {
@@ -820,6 +821,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <input id="monthly-report-month" type="month" value={monthlyReportMonth} onChange={(e) => setMonthlyReportMonth(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
               </div>
               <div>
+                <label htmlFor="monthly-report-patient" className="mb-1 block text-xs font-semibold text-slate-700">Paciente</label>
+                <select id="monthly-report-patient" value={monthlyReportPatientId} onChange={(e) => setMonthlyReportPatientId(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                  <option value="todos">Todos os pacientes</option>
+                  {[...patients].sort((a, b) => a.fullName.localeCompare(b.fullName)).map((patient) => (
+                    <option key={patient.id} value={patient.id}>{patient.fullName}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label htmlFor="monthly-report-type" className="mb-1 block text-xs font-semibold text-slate-700">Tipo de relatório</label>
                 <select id="monthly-report-type" value={monthlyReportType} onChange={(e) => setMonthlyReportType(e.target.value as 'administrativo' | 'clinico')} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
                   <option value="administrativo">Administrativo — lista, datas, duração e status</option>
@@ -839,7 +849,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       setMonthlyReportError('Selecione um mês válido para gerar o relatório.');
                       return;
                     }
-                    const monthRecords = appointments.filter((item) => item.scheduledDate.startsWith(monthlyReportMonth));
+                    const monthRecords = appointments.filter((item) =>
+                      item.scheduledDate.startsWith(monthlyReportMonth) &&
+                      (monthlyReportPatientId === 'todos' || item.patientId === monthlyReportPatientId)
+                    );
                     if (!monthRecords.length) {
                       setMonthlyReportError('Não há atendimentos registrados nesse mês.');
                       return;
@@ -850,6 +863,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       evolutions,
                       month: monthlyReportMonth,
                       reportType: monthlyReportType,
+                      patientId: monthlyReportPatientId,
                     });
                     setMonthlyReportOpen(false);
                   }}
