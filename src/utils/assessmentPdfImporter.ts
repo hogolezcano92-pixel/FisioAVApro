@@ -212,7 +212,7 @@ export async function parseAssessmentPdf(
 
   assessment.baseAnamnesis.chiefComplaint = get('Queixa Principal');
   assessment.baseAnamnesis.hma = get('História da Doença Atual (HDA)');
-  assessment.baseAnamnesis.clinicalHistory = get('História Clínica e Comorbidades') || (normalize(extractedText).includes('historia clinica') ? extractedText : '');
+  assessment.baseAnamnesis.clinicalHistory = get('História Clínica e Comorbidades') || extractedText;
   assessment.baseAnamnesis.medicalDiagnosis = get('Diagnóstico Médico Informado');
   assessment.baseAnamnesis.surgicalTraumaticHistory = get('Histórico Cirúrgico e Traumático');
   assessment.baseAnamnesis.medications = get('Medicamentos em Uso');
