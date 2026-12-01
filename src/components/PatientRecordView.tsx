@@ -969,7 +969,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                   }
                   setImportedPdf(file);
                   setImportedAssessment(result.assessment);
-                  if (result.mode === 'leitura_textual') {
+                  if (result.mode !== 'dados_estruturados') {
                     setImportPdfError(result.mode === 'leitura_ocr' ? 'PDF digitalizado reconhecido por OCR. Confira nomes, datas, números e dados clínicos, pois o reconhecimento de imagens pode apresentar erros. O conteúdo que não foi classificado automaticamente ficará disponível para conferência.' : 'Documento lido por extração textual. Campos e tabelas que não puderam ser identificados permanecerão vazios; confira a ficha antes de confirmar.');
                   }
                 } catch (error) {
