@@ -272,7 +272,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setNewAssessmentModalOpen(true)
+              onClick={() => setNewAssessmentModalOpen(true)}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <FilePlus2 className="h-4 w-4" />
