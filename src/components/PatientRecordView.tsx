@@ -48,6 +48,7 @@ import {
 } from '../utils/calculations';
 import {
   generateAnamnesisPdf,
+  generateAppointmentPdf,
   generateAssessmentPdf,
   generateCompletePatientRecordPdf,
   generateClinicalReportPdf,
@@ -129,6 +130,30 @@ const PLAN_STATUS_LABELS: Record<TreatmentPlanStatus, string> = {
   suspenso: 'Suspenso',
 };
 
+const APPOINTMENT_EVOLUTION_MARKER = '\n\n--- EVOLUÇÃO CLÍNICA ASSOCIADA ---\n';
+
+function buildEvolutionSummaryForAppointment(evolution: DailyEvolutionRecord): string {
+  const lines = [
+    `Data e horário: ${formatDatePtBr(evolution.date)} às ${evolution.time || 'não informado'}`,
+    evolution.reportedComplaint && `Queixa relatada: ${evolution.reportedComplaint}`,
+    evolution.initialClinicalCondition && `Condição clínica inicial: ${evolution.initialClinicalCondition}`,
+    evolution.vitalSignsBefore && `Sinais vitais iniciais: ${evolution.vitalSignsBefore}`,
+    evolution.vitalSignsAfter && `Sinais vitais finais: ${evolution.vitalSignsAfter}`,
+    evolution.proceduresPerformed && `Condutas realizadas: ${evolution.proceduresPerformed}`,
+    evolution.resourcesUsed && `Recursos utilizados: ${evolution.resourcesUsed}`,
+    evolution.exercises.filter((item) => item.exercise.trim()).length > 0
+      && `Exercícios: ${evolution.exercises.filter((item) => item.exercise.trim()).map((item) =>
+        [item.exercise, item.sets && `${item.sets} séries`, item.reps && `${item.reps} repetições`, item.timeOrLoad, item.intensity && `intensidade ${item.intensity}`].filter(Boolean).join(' — ')
+      ).join('; ')}`,
+    evolution.patientResponse && `Resposta do paciente: ${evolution.patientResponse}`,
+    evolution.intercurrences && `Intercorrências: ${evolution.intercurrences}`,
+    evolution.endingCondition && `Condição ao término: ${evolution.endingCondition}`,
+    evolution.guidance && `Orientações domiciliares: ${evolution.guidance}`,
+    evolution.observations && `Observações clínicas: ${evolution.observations}`,
+  ];
+  return lines.filter((line): line is string => typeof line === 'string' && line.trim().length > 0).join('\n\n');
+}
+
 export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
   patient,
   assessments,
@@ -203,6 +228,9 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
 
   // Appointment Modal
   const [apptModalOpen, setApptModalOpen] = useState(false);
+  const [includeEvolutionInAppointment, setIncludeEvolutionInAppointment] = useState(false);
+  const [selectedEvolutionId, setSelectedEvolutionId] = useState('');
+  const [shouldGenerateAppointmentPdf, setShouldGenerateAppointmentPdf] = useState(true);
   const [apptForm, setApptForm] = useState<{
     id?: string;
     appointmentType: AppointmentType;
@@ -400,14 +428,51 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
     e.preventDefault();
     setSubmitting(true);
     try {
-      await onSaveAppointment({
+      const linkedEvolution = includeEvolutionInAppointment
+        ? patientEvolutions.find((item) => item.id === selectedEvolutionId)
+        : undefined;
+      const baseNotes = apptForm.notes.split(APPOINTMENT_EVOLUTION_MARKER)[0].trim();
+      const notes = linkedEvolution
+        ? [baseNotes, APPOINTMENT_EVOLUTION_MARKER.trim(), buildEvolutionSummaryForAppointment(linkedEvolution)]
+            .filter(Boolean).join('\n\n')
+        : apptForm.notes;
+      const savedAppointment = await onSaveAppointment({
         ...apptForm,
+        notes,
         patientId: patient.id,
       });
+
+      if (shouldGenerateAppointmentPdf) {
+        const generated = generateAppointmentPdf(patient, savedAppointment, linkedEvolution);
+        await onArchiveGeneratedPdf({
+          patientId: patient.id,
+          relatedRecordId: savedAppointment.id,
+          documentType: 'declaracao_outros',
+          title: `Registro de Atendimento — ${formatDatePtBr(savedAppointment.scheduledDate)}`,
+          specialtyId: savedAppointment.specialtyId,
+          documentDate: savedAppointment.scheduledDate,
+          blob: generated.blob,
+          fileName: generated.filename,
+        });
+      }
       setApptModalOpen(false);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleGenerateAppointmentPdf = async (appointment: AppointmentRecord) => {
+    const generated = generateAppointmentPdf(patient, appointment);
+    await onArchiveGeneratedPdf({
+      patientId: patient.id,
+      relatedRecordId: appointment.id,
+      documentType: 'declaracao_outros',
+      title: `Registro de Atendimento — ${formatDatePtBr(appointment.scheduledDate)}`,
+      specialtyId: appointment.specialtyId,
+      documentDate: appointment.scheduledDate,
+      blob: generated.blob,
+      fileName: generated.filename,
+    });
   };
 
   const handleGenerateStandaloneDoc = async (e: React.FormEvent) => {
@@ -1484,6 +1549,9 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                   status: 'realizado',
                   notes: '',
                 });
+                setIncludeEvolutionInAppointment(patientEvolutions.length > 0);
+                setSelectedEvolutionId(patientEvolutions[0]?.id ?? '');
+                setShouldGenerateAppointmentPdf(true);
                 setApptModalOpen(true);
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
@@ -1535,6 +1603,14 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => void handleGenerateAppointmentPdf(ap)}
+                            className="rounded-lg border border-blue-200 bg-blue-50 p-1.5 text-[#1D4ED8] hover:bg-blue-100"
+                            title="Gerar e arquivar PDF do atendimento"
+                          >
+                            <FileDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => {
                               setApptForm({
                                 id: ap.id,
@@ -1547,6 +1623,9 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                                 status: ap.status,
                                 notes: ap.notes,
                               });
+                              setIncludeEvolutionInAppointment(false);
+                              setSelectedEvolutionId('');
+                              setShouldGenerateAppointmentPdf(true);
                               setApptModalOpen(true);
                             }}
                             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
@@ -1905,6 +1984,52 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
+              <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+                <label className="flex items-start gap-2 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={includeEvolutionInAppointment}
+                    disabled={patientEvolutions.length === 0}
+                    onChange={(e) => setIncludeEvolutionInAppointment(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <strong className="block text-[#0B1F3A]">Anexar dados de uma evolução clínica</strong>
+                    Importa automaticamente queixa, sinais vitais, condutas, exercícios, resposta do paciente, intercorrências e condição final.
+                  </span>
+                </label>
+                {includeEvolutionInAppointment && (
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Selecionar evolução salva</label>
+                    <select
+                      value={selectedEvolutionId}
+                      onChange={(e) => setSelectedEvolutionId(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      {patientEvolutions.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {formatDatePtBr(item.date)} · {item.time || '--:--'} · {SPECIALTIES_BY_ID[item.specialtyId]?.name || 'Fisioterapia'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <label className="flex items-start gap-2 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={shouldGenerateAppointmentPdf}
+                    onChange={(e) => setShouldGenerateAppointmentPdf(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <strong className="block text-[#0B1F3A]">Gerar PDF profissional ao salvar</strong>
+                    O documento será arquivado automaticamente na aba Documentos e PDFs do prontuário.
+                  </span>
+                </label>
+                {patientEvolutions.length === 0 && (
+                  <p className="text-[11px] text-slate-500">Ainda não há evoluções salvas para este paciente. Você pode registrar o atendimento normalmente e gerar o PDF.</p>
+                )}
+              </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
@@ -1918,7 +2043,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                   disabled={submitting}
                   className="rounded-lg bg-[#1D4ED8] px-5 py-2 font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-50"
                 >
-                  {submitting ? 'Salvando...' : 'Salvar Atendimento'}
+                  {submitting ? 'Salvando...' : shouldGenerateAppointmentPdf ? 'Salvar e Gerar PDF' : 'Salvar Atendimento'}
                 </button>
               </div>
             </form>

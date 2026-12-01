@@ -690,6 +690,70 @@ export function generateEvolutionPdf(evolution: DailyEvolutionRecord) {
   return pdf.finalizeAndSave(buildPdfFileName('Evolucao', evolution.patientName, spec.shortName, evolution.date));
 }
 
+export function generateAppointmentPdf(
+  patient: PatientRecord,
+  appointment: AppointmentRecord,
+  evolution?: DailyEvolutionRecord
+) {
+  const spec = SPECIALTIES_BY_ID[appointment.specialtyId];
+  const pdf = new ClinicalPdfBuilder(
+    'REGISTRO DE ATENDIMENTO FISIOTERAPÊUTICO',
+    spec?.name || 'Fisioterapia',
+    patient.fullName,
+    appointment.scheduledDate
+  );
+
+  pdf.addSectionTitle('1. Identificação e Dados do Atendimento');
+  pdf.addKeyValueGrid([
+    { label: 'Paciente', value: patient.fullName },
+    { label: 'Nascimento', value: patient.birthDate ? formatDatePtBr(patient.birthDate) : '' },
+    { label: 'CPF', value: patient.cpf || '' },
+    { label: 'Diagnóstico Médico', value: patient.medicalDiagnosis || '' },
+    { label: 'Diagnóstico Fisioterapêutico', value: patient.physiotherapyDiagnosis || '' },
+    { label: 'Data', value: formatDatePtBr(appointment.scheduledDate) },
+    { label: 'Horário', value: appointment.scheduledTime || '' },
+    { label: 'Duração', value: `${appointment.durationMinutes} minutos` },
+    { label: 'Tipo', value: appointment.appointmentType === 'avaliacao' ? 'Avaliação fisioterapêutica' : 'Sessão de fisioterapia' },
+    { label: 'Especialidade', value: spec?.name || appointment.specialtyId },
+    { label: 'Modalidade', value: appointment.attendanceMode },
+    { label: 'Situação', value: appointment.status },
+  ]);
+
+  const marker = '\n\n--- EVOLUÇÃO CLÍNICA ASSOCIADA ---\n';
+  const noteParts = (appointment.notes || '').split(marker);
+  pdf.addTextBlock('Observações do Atendimento', noteParts[0]?.trim() || '');
+
+  if (evolution) {
+    pdf.addSectionTitle('2. Evolução Clínica Associada');
+    pdf.addTextBlock('Data e Horário da Evolução', `${formatDatePtBr(evolution.date)} · ${evolution.time || 'Horário não informado'}`);
+    pdf.addTextBlock('Queixa Relatada', evolution.reportedComplaint);
+    pdf.addTextBlock('Condição Clínica Inicial', evolution.initialClinicalCondition);
+    pdf.addTextBlock('Sinais Vitais Iniciais', evolution.vitalSignsBefore);
+    pdf.addTextBlock('Sinais Vitais Finais', evolution.vitalSignsAfter);
+    pdf.addTextBlock('Condutas Realizadas', evolution.proceduresPerformed);
+    pdf.addTextBlock('Recursos Terapêuticos Utilizados', evolution.resourcesUsed);
+    const exerciseRows = evolution.exercises
+      .filter((item) => item.exercise.trim())
+      .map((item) => [item.exercise, item.sets || '-', item.reps || '-', item.timeOrLoad || '-', item.intensity || '-']);
+    if (exerciseRows.length) {
+      pdf.addTable(['Exercício', 'Séries', 'Repetições', 'Tempo / Carga', 'Intensidade'], exerciseRows);
+    }
+    pdf.addTextBlock('Resposta do Paciente', evolution.patientResponse);
+    pdf.addTextBlock('Intercorrências', evolution.intercurrences);
+    pdf.addTextBlock('Condição ao Término', evolution.endingCondition);
+    pdf.addTextBlock('Orientações Domiciliares', evolution.guidance);
+    pdf.addTextBlock('Observações Clínicas', evolution.observations);
+  } else if (noteParts[1]?.trim()) {
+    pdf.addSectionTitle('2. Evolução Clínica Associada');
+    pdf.addTextBlock('Resumo importado da evolução salva', noteParts[1].trim());
+  }
+
+  pdf.addSignatureBlock();
+  return pdf.finalizeAndSave(
+    buildPdfFileName('Registro_Atendimento', patient.fullName, spec?.shortName || 'Clinica', appointment.scheduledDate)
+  );
+}
+
 export function generateAnamnesisPdf(patient: PatientRecord, assessment?: AssessmentRecord) {
   const spec = assessment ? SPECIALTIES_BY_ID[assessment.specialtyId] : null;
   const docDate = assessment?.identification.evaluationDate || new Date().toISOString().split('T')[0];
