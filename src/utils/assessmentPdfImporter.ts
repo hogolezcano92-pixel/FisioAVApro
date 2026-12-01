@@ -147,11 +147,17 @@ export async function parseAssessmentPdf(
     let worker: { recognize: (image: HTMLCanvasElement) => Promise<{ data: { text: string } }>; terminate: () => Promise<void> } | null = null;
     try {
       // O mecanismo de OCR é carregado sob demanda e processa as páginas localmente no navegador.
+      // O endpoint +esm do jsDelivr expõe os exports ESM; alguns CDNs encapsulam-nos em default.
       // @ts-expect-error módulo ESM remoto carregado apenas quando o PDF não possui texto selecionável
-      const tesseract = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.esm.min.js') as {
-        createWorker: (language: string) => Promise<typeof worker>;
+      const tesseractModule = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/tesseract.js@6/+esm') as {
+        createWorker?: (language: string) => Promise<typeof worker>;
+        default?: { createWorker?: (language: string) => Promise<typeof worker> };
       };
-      worker = await tesseract.createWorker('por') as typeof worker;
+      const createWorker = tesseractModule.createWorker ?? tesseractModule.default?.createWorker;
+      if (typeof createWorker !== 'function') {
+        throw new Error('A biblioteca de OCR foi carregada, mas a função createWorker não foi disponibilizada pelo módulo.');
+      }
+      worker = await createWorker('por') as typeof worker;
       const ocrLines: string[] = [];
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
