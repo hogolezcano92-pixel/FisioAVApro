@@ -37,7 +37,10 @@ import {
 } from 'lucide-react';
 import { SPECIALTIES, SPECIALTIES_BY_ID } from '../data/specialties';
 import {
+  AppointmentRecord,
   AssessmentRecord,
+  DailyEvolutionRecord,
+  PatientRecord,
   SpecialtyCategory,
   SpecialtyId,
 } from '../types/clinical';
@@ -46,7 +49,7 @@ import {
   formatDatePtBr,
   PROFESSIONAL_INFO,
 } from '../utils/calculations';
-import { generateAssessmentPdf } from '../utils/pdfGenerator';
+import { generateAssessmentPdf, generateMonthlyAppointmentsPdf } from '../utils/pdfGenerator';
 import { LgpdBanner } from './LgpdBanner';
 import { Logo } from './Logo';
 import { ActiveRoute } from './Sidebar';
@@ -127,6 +130,9 @@ interface DashboardProps {
   patientsCount: number;
   documentsCount: number;
   evolutionsCount: number;
+  appointments: AppointmentRecord[];
+  patients: PatientRecord[];
+  evolutions: DailyEvolutionRecord[];
   onOpenSpecialty: (specialtyId: SpecialtyId, initialStep?: 'identificacao' | 'relatorio') => void;
   onNavigate: (route: ActiveRoute) => void;
   onRequestClearAssessment: (specialtyId: SpecialtyId) => void;
@@ -141,6 +147,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   patientsCount,
   documentsCount,
   evolutionsCount,
+  appointments,
+  patients,
+  evolutions,
   onOpenSpecialty,
   onNavigate,
   onRequestClearAssessment,
@@ -151,6 +160,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [newAssessmentModalOpen, setNewAssessmentModalOpen] = useState(false);
   const [savedSearch, setSavedSearch] = useState('');
   const [savedSectionOpen, setSavedSectionOpen] = useState(false);
+  const [monthlyReportOpen, setMonthlyReportOpen] = useState(false);
+  const [monthlyReportMonth, setMonthlyReportMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [monthlyReportType, setMonthlyReportType] = useState<'administrativo' | 'clinico'>('administrativo');
+  const [monthlyReportError, setMonthlyReportError] = useState('');
 
   const filteredSpecialties = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -248,7 +264,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setNewAssessmentModalOpen(true)}
+              onClick={() => { setMonthlyReportError(''); setMonthlyReportOpen(true); }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-[#0B1F3A] transition-colors hover:border-[#1D4ED8] hover:bg-blue-50 whitespace-nowrap shrink-0 min-h-[44px]"
+            >
+              <FileDown className="h-4 w-4" />
+              <span>Relatório Mensal</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewAssessmentModalOpen(true)
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <FilePlus2 className="h-4 w-4" />
@@ -774,6 +798,66 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
                 </button>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Relatório Mensal de Atendimentos */}
+      {monthlyReportOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="monthly-report-title">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+              <div>
+                <h3 id="monthly-report-title" className="font-display text-lg font-bold text-[#0B1F3A]">Relatório Mensal de Atendimentos</h3>
+                <p className="text-xs text-slate-500">Consolide os registros de todos os pacientes em um único PDF.</p>
+              </div>
+              <button type="button" onClick={() => setMonthlyReportOpen(false)} className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100">Fechar</button>
+            </div>
+            <div className="space-y-4 p-6">
+              <div>
+                <label htmlFor="monthly-report-month" className="mb-1 block text-xs font-semibold text-slate-700">Mês de referência</label>
+                <input id="monthly-report-month" type="month" value={monthlyReportMonth} onChange={(e) => setMonthlyReportMonth(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label htmlFor="monthly-report-type" className="mb-1 block text-xs font-semibold text-slate-700">Tipo de relatório</label>
+                <select id="monthly-report-type" value={monthlyReportType} onChange={(e) => setMonthlyReportType(e.target.value as 'administrativo' | 'clinico')} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                  <option value="administrativo">Administrativo — lista, datas, duração e status</option>
+                  <option value="clinico">Clínico detalhado — inclui evoluções disponíveis</option>
+                </select>
+              </div>
+              <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs leading-relaxed text-slate-600">
+                O relatório administrativo reúne os registros do mês. O clínico também inclui as evoluções salvas do mesmo paciente e data. Dados clínicos são confidenciais: compartilhe somente com destinatários autorizados.
+              </div>
+              {monthlyReportError && <p role="alert" className="text-xs font-medium text-red-700">{monthlyReportError}</p>}
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <button type="button" onClick={() => setMonthlyReportOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Cancelar</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!/^\\d{4}-\\d{2}$/.test(monthlyReportMonth)) {
+                      setMonthlyReportError('Selecione um mês válido para gerar o relatório.');
+                      return;
+                    }
+                    const monthRecords = appointments.filter((item) => item.scheduledDate.startsWith(monthlyReportMonth));
+                    if (!monthRecords.length) {
+                      setMonthlyReportError('Não há atendimentos registrados nesse mês.');
+                      return;
+                    }
+                    generateMonthlyAppointmentsPdf({
+                      appointments,
+                      patients,
+                      evolutions,
+                      month: monthlyReportMonth,
+                      reportType: monthlyReportType,
+                    });
+                    setMonthlyReportOpen(false);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1E40AF]"
+                >
+                  <FileDown className="h-4 w-4" /> Gerar PDF Mensal
+                </button>
+              </div>
             </div>
           </div>
         </div>
