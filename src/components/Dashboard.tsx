@@ -733,7 +733,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 id="specialties-grid-title" className="font-display text-xl font-bold text-[#0B1F3A]">
-              Fichas Clínicas por Especialidade (22 Áreas)
+              Fichas Clínicas por Especialidade
             </h2>
             <p className="text-sm text-slate-600">
               Cada especialidade possui anamnese, exame físico, testes específicos e escalas próprias.
