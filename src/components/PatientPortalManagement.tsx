@@ -37,6 +37,7 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
   const [portalItems, setPortalItems] = useState<Record<string, PortalItem[]>>({ exercise: [], evolution: [], appointment: [], treatment_plan: [], reassessment: [] });
   const [portalMessages, setPortalMessages] = useState<PortalMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const hasLoadedInitialMessagesRef = useRef(false);
   const [portalExerciseLogs, setPortalExerciseLogs] = useState<PortalExerciseLog[]>([]);
   const [reply, setReply] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
@@ -82,7 +83,12 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
     finally { setLoading(false); }
   };
 
-  useEffect(() => { void loadSharing(); setInviteCode(''); setMessage(''); }, [patientId]);
+  useEffect(() => {
+    hasLoadedInitialMessagesRef.current = false;
+    void loadSharing();
+    setInviteCode('');
+    setMessage('');
+  }, [patientId]);
 
   useEffect(() => {
     if (!supabase || !patientId || !hasAccess) return;
@@ -107,7 +113,15 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
   }, [patientId, hasAccess]);
 
   useEffect(() => {
-    if (hasAccess) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    // Não rolar até o fim ao abrir a Área do Paciente: isso escondia o início da tela.
+    // A rolagem automática fica reservada para mensagens recebidas depois do carregamento inicial.
+    if (!hasLoadedInitialMessagesRef.current) {
+      hasLoadedInitialMessagesRef.current = true;
+      return;
+    }
+    if (hasAccess && portalMessages.length > 0) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
   }, [portalMessages, hasAccess]);
 
   const isShared = (type: Share['record_type'], id: string) => shares.some(s => s.record_type === type && s.record_id === id);
