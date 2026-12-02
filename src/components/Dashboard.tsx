@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Accessibility,
   Activity,
@@ -171,6 +171,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [monthlyReportType, setMonthlyReportType] = useState<'administrativo' | 'clinico'>('administrativo');
   const [monthlyReportPatientId, setMonthlyReportPatientId] = useState('todos');
   const [monthlyReportError, setMonthlyReportError] = useState('');
+  const [monthlyReportSignerName, setMonthlyReportSignerName] = useState('');
+  const [patientSignature, setPatientSignature] = useState('');
+  const [professionalSignature, setProfessionalSignature] = useState('');
 
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -886,8 +889,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
               <div>
                 <label htmlFor="monthly-report-patient" className="mb-1 block text-xs font-semibold text-slate-700">Paciente</label>
-                <select id="monthly-report-patient" value={monthlyReportPatientId} onChange={(e) => setMonthlyReportPatientId(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
-                  <option value="todos">Todos os pacientes</option>
+                <select id="monthly-report-patient" value={monthlyReportPatientId} onChange={(e) => { const id = e.target.value; setMonthlyReportPatientId(id); setMonthlyReportSignerName(patients.find((item) => item.id === id)?.fullName || ''); setPatientSignature(''); setProfessionalSignature(''); }} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                  <option value="">Selecione um paciente</option>
                   {[...patients].sort((a, b) => a.fullName.localeCompare(b.fullName)).map((patient) => (
                     <option key={patient.id} value={patient.id}>{patient.fullName}</option>
                   ))}
@@ -901,8 +904,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </select>
               </div>
               <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs leading-relaxed text-slate-600">
-                O relatório administrativo reúne os registros do mês. O clínico também inclui as evoluções salvas do mesmo paciente e data. Dados clínicos são confidenciais: compartilhe somente com destinatários autorizados.
+                O relatório será individual. Antes de gerar o PDF, paciente ou responsável e fisioterapeuta deverão assinar na tela. O clínico também inclui as evoluções salvas do mesmo paciente e data.
               </div>
+              {monthlyReportPatientId && (
+                <div className="space-y-4 border-t border-slate-100 pt-4">
+                  <div>
+                    <label htmlFor="monthly-report-signer" className="mb-1 block text-xs font-semibold text-slate-700">Nome de quem assinará pelo paciente</label>
+                    <input id="monthly-report-signer" type="text" value={monthlyReportSignerName} onChange={(e) => setMonthlyReportSignerName(e.target.value)} placeholder="Nome do paciente ou responsável" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
+                    <p className="mt-1 text-[11px] text-slate-500">Se assinar um responsável, informe o nome dele neste campo.</p>
+                  </div>
+                  <SignaturePad title="Assinatura do paciente ou responsável" value={patientSignature} onChange={setPatientSignature} />
+                  <SignaturePad title="Sua assinatura profissional" value={professionalSignature} onChange={setProfessionalSignature} />
+                  <p className="text-[11px] leading-relaxed text-slate-500">As assinaturas manuscritas capturadas na tela serão inseridas como imagens no PDF, com identificação dos signatários e data de emissão.</p>
+                </div>
+              )}
               {monthlyReportError && <p role="alert" className="text-xs font-medium text-red-700">{monthlyReportError}</p>}
               <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
                 <button type="button" onClick={() => setMonthlyReportOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Cancelar</button>
@@ -913,9 +928,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       setMonthlyReportError('Selecione um mês válido para gerar o relatório.');
                       return;
                     }
+                    if (!monthlyReportPatientId) {
+                      setMonthlyReportError('Selecione um paciente para gerar o relatório individual.');
+                      return;
+                    }
+                    if (!monthlyReportSignerName.trim()) {
+                      setMonthlyReportError('Informe o nome do paciente ou responsável que assinará.');
+                      return;
+                    }
+                    if (!patientSignature || !professionalSignature) {
+                      setMonthlyReportError('As duas assinaturas são obrigatórias para fechar o relatório.');
+                      return;
+                    }
                     const monthRecords = appointments.filter((item) =>
-                      item.scheduledDate.startsWith(monthlyReportMonth) &&
-                      (monthlyReportPatientId === 'todos' || item.patientId === monthlyReportPatientId)
+                      item.scheduledDate.startsWith(monthlyReportMonth) && item.patientId === monthlyReportPatientId
                     );
                     if (!monthRecords.length) {
                       setMonthlyReportError('Não há atendimentos registrados nesse mês.');
@@ -928,6 +954,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       month: monthlyReportMonth,
                       reportType: monthlyReportType,
                       patientId: monthlyReportPatientId,
+                      patientSignature,
+                      professionalSignature,
+                      patientSignerName: monthlyReportSignerName.trim(),
                     });
                     setMonthlyReportOpen(false);
                   }}
@@ -943,3 +972,75 @@ export const Dashboard: React.FC<DashboardProps> = ({
     </div>
   );
 };
+
+interface SignaturePadProps {
+  title: string;
+  value: string;
+  onChange: (signature: string) => void;
+}
+
+const SignaturePad: React.FC<SignaturePadProps> = ({ title, value, onChange }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawingRef = useRef(false);
+
+  const getPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * (canvas.width / rect.width), y: (event.clientY - rect.top) * (canvas.height / rect.height) };
+  };
+
+  const startDrawing = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    const point = getPoint(event);
+    const context = canvas?.getContext('2d');
+    if (!canvas || !point || !context) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    drawingRef.current = true;
+    context.beginPath();
+    context.moveTo(point.x, point.y);
+  };
+
+  const draw = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current) return;
+    const canvas = canvasRef.current;
+    const point = getPoint(event);
+    const context = canvas?.getContext('2d');
+    if (!canvas || !point || !context) return;
+    event.preventDefault();
+    context.lineTo(point.x, point.y);
+    context.strokeStyle = '#0B1F3A';
+    context.lineWidth = 3.5;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.stroke();
+  };
+
+  const finishDrawing = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    const canvas = canvasRef.current;
+    if (canvas) onChange(canvas.toDataURL('image/png'));
+  };
+
+  const clear = () => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    onChange('');
+  };
+
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <label className="text-xs font-semibold text-slate-700">{title}</label>
+        <button type="button" onClick={clear} className="text-[11px] font-medium text-blue-700 hover:underline">Limpar assinatura</button>
+      </div>
+      <canvas ref={canvasRef} width={900} height={190} aria-label={title} className="h-28 w-full touch-none rounded-lg border border-dashed border-slate-300 bg-white" onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} onLostPointerCapture={finishDrawing} />
+      <p className="mt-1 text-[10px] text-slate-400">Assine no espaço acima usando o dedo, mouse ou caneta digital.</p>
+      {value && <p className="text-[10px] font-medium text-emerald-700">Assinatura capturada</p>}
+    </div>
+  );
+};
+
