@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus, UserRound, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus, X } from 'lucide-react';
 import { AppointmentRecord, PatientRecord, SpecialtyId } from '../types/clinical';
 import { SPECIALTIES } from '../data/specialties';
 import { formatDatePtBr } from '../utils/calculations';
-import { ActiveRoute } from './Sidebar';
 
 interface CalendarViewProps {
   patients: PatientRecord[];
@@ -113,7 +112,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
         });
       }
       setSelectedDate(available[0]);
-      setMonth(new Date(`${available[0]}T12:00:00`).getDate() ? new Date(new Date(`${available[0]}T12:00:00`).getFullYear(), new Date(`${available[0]}T12:00:00`).getMonth(), 1) : month);
+      const firstSavedDate = new Date(`${available[0]}T12:00:00`);
+      setMonth(new Date(firstSavedDate.getFullYear(), firstSavedDate.getMonth(), 1));
       setModalOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível concluir os agendamentos.');
