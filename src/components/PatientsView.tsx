@@ -72,6 +72,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'todos' | TreatmentStatus>('todos');
+  const [diagnosisFilter, setDiagnosisFilter] = useState('todos');
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<PatientFormState>(createEmptyForm);
   const [saving, setSaving] = useState(false);
@@ -81,6 +82,8 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return patients.filter((p) => {
       const matchesStatus = statusFilter === 'todos' || p.treatmentStatus === statusFilter;
+      const patientDiagnosis = p.physiotherapyDiagnosis || p.medicalDiagnosis;
+      const matchesDiagnosis = diagnosisFilter === 'todos' || patientDiagnosis === diagnosisFilter;
       const matchesSearch =
         !q ||
         p.fullName.toLowerCase().includes(q) ||
@@ -88,9 +91,9 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
         p.cpf.toLowerCase().includes(q) ||
         p.id.toLowerCase().includes(q) ||
         p.medicalDiagnosis.toLowerCase().includes(q);
-      return matchesStatus && matchesSearch;
+      return matchesStatus && matchesDiagnosis && matchesSearch;
     });
-  }, [patients, searchQuery, statusFilter]);
+  }, [patients, searchQuery, statusFilter, diagnosisFilter]);
 
   const countsByPatient = useMemo(() => {
     const map = new Map<
@@ -172,191 +175,219 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
 
   const computedAge = calculateAgeFromBirthDate(form.birthDate);
 
+  const diagnosisOptions = useMemo(() => {
+    return Array.from(new Set(
+      patients
+        .map((p) => p.physiotherapyDiagnosis || p.medicalDiagnosis)
+        .map((value) => value.trim())
+        .filter(Boolean)
+    )).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [patients]);
+
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 sm:px-8">
-      {/* Header */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
+    <div className="mx-auto max-w-[1280px] space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
+      {/* Cabeçalho compacto */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <button
+              type="button"
+              onClick={onBackToDashboard}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Voltar ao Painel Inicial</span>
+            </button>
+            <h1 className="font-display text-xl font-bold text-[#0B1F3A] sm:text-2xl">
+              Pacientes e Prontuários
+            </h1>
+            <p className="text-xs text-slate-500 sm:text-sm">
+              Cadastros, histórico clínico e documentos em um só lugar.
+            </p>
+          </div>
           <button
             type="button"
-            onClick={onBackToDashboard}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:underline"
+            onClick={openCreateModal}
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] sm:w-auto"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Voltar ao Painel Inicial</span>
+            <UserPlus className="h-4 w-4" />
+            <span>Novo Paciente</span>
           </button>
-          <h1 className="font-display text-xl font-bold text-[#0B1F3A] sm:text-2xl">
-            Pacientes e Prontuários Digitais
-          </h1>
-          <p className="text-xs text-slate-500">
-            Cadastro completo vinculado por ID único (UUID), busca rápida, filtros clínicos e acesso individual ao prontuário.
-          </p>
         </div>
+        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+          <div className="rounded-lg bg-slate-50 px-2 py-2 text-center">
+            <div className="text-lg font-bold tabular-nums text-[#0B1F3A]">{patients.length}</div>
+            <div className="text-[10px] font-medium text-slate-500 sm:text-xs">Cadastrados</div>
+          </div>
+          <div className="rounded-lg bg-blue-50 px-2 py-2 text-center">
+            <div className="text-lg font-bold tabular-nums text-blue-700">
+              {patients.filter((p) => p.treatmentStatus === 'em_acompanhamento').length}
+            </div>
+            <div className="text-[10px] font-medium text-slate-500 sm:text-xs">Em acompanhamento</div>
+          </div>
+          <div className="rounded-lg bg-slate-50 px-2 py-2 text-center">
+            <div className="text-lg font-bold tabular-nums text-[#0B1F3A]">{filteredPatients.length}</div>
+            <div className="text-[10px] font-medium text-slate-500 sm:text-xs">Encontrados</div>
+          </div>
+        </div>
+      </section>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] whitespace-nowrap shrink-0 min-h-[44px]"
-        >
-          <UserPlus className="h-4 w-4" />
-          <span>Novo Paciente</span>
-        </button>
-      </div>
-
-      {/* Search & Filters */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+      {/* Busca e filtros */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar por nome, telefone, CPF ou ID..."
+            placeholder="Buscar por nome, telefone, CPF, diagnóstico ou ID..."
             aria-label="Buscar pacientes"
-            className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D4ED8] focus:outline-none"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-100"
           />
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="patient-status-filter" className="text-xs font-semibold text-slate-600">
-            Situação:
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <label className="min-w-0">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-600">Situação do tratamento</span>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'todos' | TreatmentStatus)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+            >
+              <option value="todos">Todas as situações ({patients.length})</option>
+              {(Object.keys(TREATMENT_STATUS_LABELS) as TreatmentStatus[]).map((st) => (
+                <option key={st} value={st}>{TREATMENT_STATUS_LABELS[st]}</option>
+              ))}
+            </select>
           </label>
-          <select
-            id="patient-status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'todos' | TreatmentStatus)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800"
-          >
-            <option value="todos">Todos ({patients.length})</option>
-            {(Object.keys(TREATMENT_STATUS_LABELS) as TreatmentStatus[]).map((st) => (
-              <option key={st} value={st}>
-                {TREATMENT_STATUS_LABELS[st]}
-              </option>
-            ))}
-          </select>
+          <label className="min-w-0">
+            <span className="mb-1 block text-[11px] font-semibold text-slate-600">Diagnóstico</span>
+            <select
+              value={diagnosisFilter}
+              onChange={(e) => setDiagnosisFilter(e.target.value)}
+              className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
+            >
+              <option value="todos">Todos os diagnósticos</option>
+              {diagnosisOptions.map((diagnosis) => (
+                <option key={diagnosis} value={diagnosis}>{diagnosis}</option>
+              ))}
+            </select>
+          </label>
         </div>
-      </div>
+        {(searchQuery || statusFilter !== 'todos' || diagnosisFilter !== 'todos') && (
+          <button
+            type="button"
+            onClick={() => { setSearchQuery(''); setStatusFilter('todos'); setDiagnosisFilter('todos'); }}
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
+          >
+            <X className="h-3.5 w-3.5" /> Limpar filtros
+          </button>
+        )}
+      </section>
 
-      {/* Patient List */}
+      {/* Lista responsiva de pacientes */}
       {filteredPatients.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center sm:p-10">
+          <FolderOpen className="mx-auto mb-3 h-8 w-8 text-slate-300" />
           <p className="text-sm font-semibold text-slate-700">
-            {patients.length === 0
-              ? 'Nenhum paciente cadastrado até o momento.'
-              : 'Nenhum paciente encontrado para os filtros aplicados.'}
+            {patients.length === 0 ? 'Nenhum paciente cadastrado até o momento.' : 'Nenhum paciente encontrado.'}
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             {patients.length === 0
-              ? 'Cadastre o primeiro paciente para vincular avaliações, evoluções, planos terapêuticos e documentos em PDF.'
-              : 'Ajuste os termos de pesquisa ou filtro de situação.'}
+              ? 'Cadastre o primeiro paciente para organizar avaliações, evoluções e documentos.'
+              : 'Experimente alterar a busca ou os filtros aplicados.'}
           </p>
           {patients.length === 0 && (
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Cadastrar Primeiro Paciente</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+            >
+              <Plus className="h-3.5 w-3.5" /> Cadastrar primeiro paciente
+            </button>
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <tr>
-                  <th className="px-4 py-3">Paciente</th>
-                  <th className="px-4 py-3">Idade / Contato</th>
-                  <th className="px-4 py-3">Diagnóstico / Situação</th>
-                  <th className="px-4 py-3">Registros Vinculados</th>
-                  <th className="px-4 py-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredPatients.map((p) => {
-                  const ageStr = calculateAgeFromBirthDate(p.birthDate);
-                  const stats = countsByPatient.get(p.id) ?? {
-                    assessments: 0,
-                    evolutions: 0,
-                    reassessments: 0,
-                    documents: 0,
-                  };
-                  return (
-                    <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => onOpenPatientRecord(p.id)}
-                          className="text-left font-display font-bold text-[#0B1F3A] hover:text-[#1D4ED8] hover:underline"
-                        >
-                          {p.fullName}
-                        </button>
-                        <div className="mt-0.5 font-mono text-[11px] text-slate-400 tabular-nums">
-                          ID: {p.id.slice(0, 8)} · Cadastro: {formatDatePtBr(p.createdAt)}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">
-                        <div>{ageStr || 'Idade não informada'}</div>
-                        <div className="font-mono text-slate-500 tabular-nums">
-                          {p.phone || p.email || 'Sem contato'}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs">
-                        <div className="font-medium text-slate-800 line-clamp-1">
-                          {p.physiotherapyDiagnosis || p.medicalDiagnosis || 'Sem diagnóstico informado'}
-                        </div>
-                        <div className="text-[11px] font-semibold text-[#1D4ED8] mt-0.5">
-                          {TREATMENT_STATUS_LABELS[p.treatmentStatus]}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-600 tabular-nums">
-                        <div className="flex flex-wrap gap-x-3 gap-y-1">
-                          <span>{stats.assessments} aval.</span>
-                          <span>{stats.evolutions} evol.</span>
-                          <span>{stats.reassessments} reav.</span>
-                          <span className="font-semibold text-[#0B1F3A]">{stats.documents} PDFs</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => onOpenPatientRecord(p.id)}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] whitespace-nowrap"
-                          >
-                            <FolderOpen className="h-3.5 w-3.5" />
-                            <span>Prontuário</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(p)}
-                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
-                            aria-label={`Editar cadastro de ${p.fullName}`}
-                            title="Editar cadastro"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onRequestDeletePatient(p)}
-                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                            aria-label={`Excluir paciente ${p.fullName}`}
-                            title="Excluir paciente"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {filteredPatients.map((p) => {
+            const ageStr = calculateAgeFromBirthDate(p.birthDate);
+            const stats = countsByPatient.get(p.id) ?? {
+              assessments: 0, evolutions: 0, reassessments: 0, documents: 0,
+            };
+            const diagnosis = p.physiotherapyDiagnosis || p.medicalDiagnosis || 'Diagnóstico não informado';
+            return (
+              <article key={p.id} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => onOpenPatientRecord(p.id)}
+                      className="break-words text-left font-display text-base font-bold text-[#0B1F3A] hover:text-[#1D4ED8] hover:underline sm:text-lg"
+                    >
+                      {p.fullName}
+                    </button>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {ageStr || 'Idade não informada'}{p.phone ? ` · ${p.phone}` : ''}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700 sm:text-xs">
+                    {TREATMENT_STATUS_LABELS[p.treatmentStatus]}
+                  </span>
+                </div>
+                <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Diagnóstico</div>
+                  <p className="mt-0.5 break-words text-xs font-medium text-slate-700">{diagnosis}</p>
+                </div>
+                <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+                  <div className="rounded-lg border border-slate-100 px-1 py-2">
+                    <div className="text-sm font-bold tabular-nums text-[#0B1F3A]">{stats.assessments}</div>
+                    <div className="text-[9px] text-slate-500 sm:text-[10px]">Avaliações</div>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 px-1 py-2">
+                    <div className="text-sm font-bold tabular-nums text-[#0B1F3A]">{stats.evolutions}</div>
+                    <div className="text-[9px] text-slate-500 sm:text-[10px]">Evoluções</div>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 px-1 py-2">
+                    <div className="text-sm font-bold tabular-nums text-[#0B1F3A]">{stats.reassessments}</div>
+                    <div className="text-[9px] text-slate-500 sm:text-[10px]">Reavaliações</div>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 px-1 py-2">
+                    <div className="text-sm font-bold tabular-nums text-[#0B1F3A]">{stats.documents}</div>
+                    <div className="text-[9px] text-slate-500 sm:text-[10px]">Documentos</div>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <span className="min-w-0 truncate font-mono text-[10px] text-slate-400">ID {p.id.slice(0, 8)} · Atualizado {formatDatePtBr(p.updatedAt || p.createdAt)}</span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(p)}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      aria-label={`Editar cadastro de ${p.fullName}`}
+                      title="Editar cadastro"
+                    >
+                      <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">Editar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRequestDeletePatient(p)}
+                      className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      aria-label={`Excluir paciente ${p.fullName}`}
+                      title="Excluir paciente"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenPatientRecord(p.id)}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                    >
+                      <FolderOpen className="h-3.5 w-3.5" /><span>Prontuário</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
