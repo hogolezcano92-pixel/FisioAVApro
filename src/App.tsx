@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { AssessmentWorkspace } from './components/AssessmentWorkspace';
 import { AuthGate } from './components/AuthGate';
@@ -171,6 +171,12 @@ export default function App() {
   });
 
   const [route, setRoute] = useState<ActiveRoute>({ type: 'dashboard' });
+
+  useLayoutEffect(() => {
+    if (route.type === 'patient-record') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [route]);
   const [workspaceInitialStep, setWorkspaceInitialStep] = useState<AssessmentStepId>('identificacao');
   const [assessments, setAssessments] = useState<Record<SpecialtyId, AssessmentRecord>>(
     createInitialAssessmentsMap
