@@ -180,6 +180,7 @@ export default function App() {
     createInitialReassessment()
   );
   const [evolution, setEvolution] = useState<DailyEvolutionRecord>(() => createInitialEvolution());
+  const [pendingAppointmentId, setPendingAppointmentId] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmAction>(null);
   const [toast, setToast] = useState<ToastBanner | null>(null);
 
@@ -261,6 +262,7 @@ export default function App() {
     setActiveSpecialtyIds([]);
     setReassessment(createInitialReassessment());
     setEvolution(createInitialEvolution());
+    setPendingAppointmentId(null);
     setRoute({ type: 'dashboard' });
   };
 
@@ -433,15 +435,43 @@ export default function App() {
     }
   };
 
+  const handleStartScheduledAppointment = (appointment: import('./types/clinical').AppointmentRecord) => {
+    const patient = snapshot.patients.find((item) => item.id === appointment.patientId);
+    if (!patient) {
+      notify('error', 'O paciente vinculado a este agendamento não foi encontrado.');
+      return;
+    }
+    setEvolution({
+      ...createInitialEvolution(patient),
+      specialtyId: appointment.specialtyId,
+      date: appointment.scheduledDate,
+      time: appointment.scheduledTime,
+    });
+    setPendingAppointmentId(appointment.id);
+    setRoute({ type: 'evolution' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSaveEvolutionToRecord = async (evo: DailyEvolutionRecord) => {
     if (!authUser) return;
     try {
       const saved = await saveEvolutionRecord(authUser, evo);
       setEvolution(saved);
+      if (pendingAppointmentId) {
+        const linkedAppointment = snapshot.appointments.find((item) => item.id === pendingAppointmentId);
+        if (linkedAppointment) {
+          await saveAppointment(authUser, { ...linkedAppointment, status: 'realizado' });
+          setPendingAppointmentId(null);
+          notify('success', 'Atendimento registrado no prontuário e agendamento atualizado para realizado.');
+        } else {
+          notify('success', 'Evolução registrada. O agendamento vinculado não foi localizado para atualizar o status.');
+        }
+      } else {
+        notify('success', 'Evolução cronológica registrada no prontuário.');
+      }
       await refreshSnapshot(authUser);
-      notify('success', 'Evolução cronológica registrada no prontuário.');
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Erro ao salvar evolução.');
+      notify('error', err instanceof Error ? err.message : 'Erro ao salvar evolução ou atualizar agendamento.');
     }
   };
 
@@ -661,6 +691,7 @@ export default function App() {
               evolutions={snapshot.evolutions}
               onOpenSpecialty={(id, initialStep) => openSpecialty(id, initialStep)}
               onNavigate={handleNavigate}
+              onStartAppointment={handleStartScheduledAppointment}
               onRequestClearAssessment={(specialtyId) =>
                 setPendingConfirm({ type: 'assessment', specialtyId })
               }
