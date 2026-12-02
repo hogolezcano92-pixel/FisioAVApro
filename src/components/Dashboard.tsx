@@ -1041,7 +1041,7 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ title, value, onChange }) =
         <label className="text-xs font-semibold text-slate-700">{title}</label>
         <button type="button" onClick={clear} className="text-[11px] font-medium text-blue-700 hover:underline">Limpar assinatura</button>
       </div>
-      <canvas ref={canvasRef} width={900} height={190} aria-label={title} className="h-28 w-full touch-none rounded-lg border border-dashed border-slate-300 bg-white" onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} onLostPointerCapture={finishDrawing} />
+      <canvas ref={canvasRef} width={900} height={240} aria-label={title} className="h-36 w-full touch-none rounded-lg border border-dashed border-slate-300 bg-white sm:h-40" onPointerDown={startDrawing} onPointerMove={draw} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} onLostPointerCapture={finishDrawing} />
       <p className="mt-1 text-[10px] text-slate-400">Assine no espaço acima usando o dedo, mouse ou caneta digital.</p>
       {value && <p className="text-[10px] font-medium text-emerald-700">Assinatura capturada</p>}
     </div>
