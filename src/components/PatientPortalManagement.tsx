@@ -37,7 +37,7 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
   const [portalItems, setPortalItems] = useState<Record<string, PortalItem[]>>({ exercise: [], evolution: [], appointment: [], treatment_plan: [], reassessment: [] });
   const [portalMessages, setPortalMessages] = useState<PortalMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const hasLoadedInitialMessagesRef = useRef(false);
+  const skipNextMessageScrollRef = useRef(true);
   const [portalExerciseLogs, setPortalExerciseLogs] = useState<PortalExerciseLog[]>([]);
   const [reply, setReply] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
@@ -77,6 +77,8 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
         treatment_plan: (planRes.data ?? []).map((x: any) => ({ id: x.id, title: x.title, detail: [x.status, x.start_date].filter(Boolean).join(' · '), type: 'treatment_plan' as const })),
         reassessment: (reassessRes.data ?? []).map((x: any) => ({ id: x.id, title: 'Reavaliação funcional', detail: [x.specialty_id, x.evaluation_date].filter(Boolean).join(' · '), type: 'reassessment' as const })),
       });
+      // O carregamento inicial não deve deslocar a página até a seção de mensagens.
+      skipNextMessageScrollRef.current = true;
       setPortalMessages((msgRes.data ?? []) as PortalMessage[]);
       setPortalExerciseLogs((logRes.data ?? []) as PortalExerciseLog[]);
     } catch (e) { setError(describeSupabaseError(e, 'Não foi possível carregar o compartilhamento.')); }
@@ -84,7 +86,7 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
   };
 
   useEffect(() => {
-    hasLoadedInitialMessagesRef.current = false;
+    skipNextMessageScrollRef.current = true;
     void loadSharing();
     setInviteCode('');
     setMessage('');
@@ -113,12 +115,12 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
   }, [patientId, hasAccess]);
 
   useEffect(() => {
-    // Não rolar até o fim ao abrir a Área do Paciente: isso escondia o início da tela.
-    // A rolagem automática fica reservada para mensagens recebidas depois do carregamento inicial.
-    if (!hasLoadedInitialMessagesRef.current) {
-      hasLoadedInitialMessagesRef.current = true;
+    // Ignora as atualizações causadas pela abertura/carregamento inicial do portal.
+    if (skipNextMessageScrollRef.current) {
+      skipNextMessageScrollRef.current = false;
       return;
     }
+    // Mantém a rolagem apenas para mensagens novas após a abertura.
     if (hasAccess && portalMessages.length > 0) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
