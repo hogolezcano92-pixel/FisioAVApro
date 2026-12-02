@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, CalendarDays, CheckCircle2, ClipboardList, FileText, MessageCircle, Send, ShieldCheck, Clock3, Dumbbell, Home, RefreshCw } from 'lucide-react';
+import { Activity, CalendarDays, CheckCircle2, ClipboardList, FileText, MessageCircle, Send, ShieldCheck, Clock3, Dumbbell, Home, RefreshCw, ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AccountDeletionRequest } from './AccountDeletionRequest';
 import { EXERCISE_ATLAS } from '../assets/exerciseAtlas';
@@ -132,12 +132,36 @@ export const PatientPortalWorkspace:React.FC<{patientId:string;patientName:strin
     {error&&<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
     {loading?<div className="rounded-xl bg-white p-8 text-center text-slate-500"><RefreshCw className="mx-auto mb-2 animate-spin"/>Carregando seu acompanhamento...</div>:<>
       {tab==='inicio'&&<div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[['Avaliações',assessments.length],['Exercícios ativos',exercises.length],['Sessões registradas',evolutions.length],['Reavaliações',reassessments.length]].map(([label,value])=><div key={String(label)} className="rounded-xl border bg-white p-4"><p className="text-2xl font-bold text-[#0B1F3A]">{value}</p><p className="text-xs text-slate-500">{label}</p></div>)}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            {label:'Avaliações',value:assessments.length,tab:'documentos' as Tab,style:'from-sky-500 to-blue-600',icon:<Activity size={19}/>},
+            {label:'Exercícios ativos',value:exercises.length,tab:'exercicios' as Tab,style:'from-emerald-500 to-teal-600',icon:<Dumbbell size={19}/>},
+            {label:'Sessões registradas',value:evolutions.length,tab:'evolucao' as Tab,style:'from-violet-500 to-purple-600',icon:<Clock3 size={19}/>},
+            {label:'Reavaliações',value:reassessments.length,tab:'evolucao' as Tab,style:'from-amber-500 to-orange-500',icon:<ClipboardList size={19}/>}
+          ].map(item=><button key={item.label} type="button" onClick={()=>setTab(item.tab)} className={`group flex min-h-[112px] items-center justify-between gap-2 rounded-2xl bg-gradient-to-br ${item.style} p-4 text-left text-white shadow-md transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600`}>
+            <span><span className="block text-3xl font-extrabold tabular-nums">{item.value}</span><span className="mt-1 block text-xs font-semibold text-white/90">{item.label}</span></span><span className="rounded-xl bg-white/20 p-2.5">{item.icon}</span>
+          </button>)}
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
-          <PortalCard title="Próxima sessão" icon={<CalendarDays className="text-blue-700"/>}>{nextAppointment?<><p className="text-lg font-bold">{datePt(nextAppointment.scheduled_date)} · {nextAppointment.scheduled_time||'Horário a confirmar'}</p><p className="mt-1 text-sm text-slate-600">{specialties[nextAppointment.specialty_id]||nextAppointment.specialty_id} · {nextAppointment.duration_minutes} min</p><p className="text-xs text-slate-500">{nextAppointment.attendance_mode}</p></>:<p className="text-sm text-slate-500">Nenhuma sessão futura foi liberada na agenda.</p>}</PortalCard>
-          <PortalCard title="Plano de tratamento" icon={<ClipboardList className="text-blue-700"/>}>{plans.length?plans.slice(0,1).map(p=><div key={p.id}><p className="font-semibold">{p.title}</p><p className="mt-1 text-sm text-slate-600">{p.kinetic_diagnosis}</p><p className="mt-2 text-xs text-slate-500">Frequência: {p.frequency||'A combinar'}</p></div>):<p className="text-sm text-slate-500">Nenhum plano foi compartilhado.</p>}</PortalCard>
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-500 p-5 text-white shadow-lg shadow-blue-900/10">
+            <div className="absolute -right-7 -top-8 h-32 w-32 rounded-full border-[18px] border-white/10"/>
+            <div className="relative flex items-start gap-3"><span className="rounded-xl bg-white/15 p-3"><CalendarDays size={23}/></span><div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-wider text-blue-100">Sua agenda</p><h2 className="mt-1 text-lg font-bold">Próximo atendimento</h2>
+              {nextAppointment?<><p className="mt-3 text-2xl font-extrabold">{datePt(nextAppointment.scheduled_date)}</p><p className="mt-1 text-sm text-white/95">{nextAppointment.scheduled_time||'Horário a confirmar'} · {nextAppointment.duration_minutes} min</p><p className="mt-1 text-xs text-blue-100">{specialties[nextAppointment.specialty_id]||nextAppointment.specialty_id} · {nextAppointment.attendance_mode}</p></>:<p className="mt-3 text-sm text-blue-50">Nenhum atendimento futuro foi liberado na agenda.</p>}
+              <button type="button" onClick={()=>setTab('agenda')} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-blue-700 transition hover:bg-blue-50">Ver minha agenda <ArrowRight size={16}/></button>
+            </div></div>
+          </section>
+          <PortalCard title="Plano de tratamento" icon={<ClipboardList className="text-violet-600"/>}>{plans.length?plans.slice(0,1).map(p=><div key={p.id}><p className="font-semibold">{p.title}</p><p className="mt-1 text-sm text-slate-600">{p.kinetic_diagnosis}</p><p className="mt-2 text-xs text-slate-500">Frequência: {p.frequency||'A combinar'}</p></div>):<p className="text-sm text-slate-500">Nenhum plano foi compartilhado.</p>}</PortalCard>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button type="button" onClick={()=>setTab('exercicios')} className="group rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-100 p-4 text-left transition hover:-translate-y-1 hover:border-emerald-300 hover:shadow-md">
+            <span className="inline-flex rounded-xl bg-emerald-600 p-2.5 text-white"><Dumbbell size={20}/></span><h3 className="mt-3 font-bold text-emerald-950">Meus exercícios</h3><p className="mt-1 text-xs leading-relaxed text-emerald-800">{exercises.length?exercises.length+' exercício(s) disponível(is)':'Consulte quando seu fisioterapeuta liberar.'}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-800">Acessar <ArrowRight size={14}/></span>
+          </button>
+          <button type="button" onClick={()=>setTab('documentos')} className="group rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-purple-100 p-4 text-left transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-md">
+            <span className="inline-flex rounded-xl bg-violet-600 p-2.5 text-white"><FileText size={20}/></span><h3 className="mt-3 font-bold text-violet-950">Avaliações e documentos</h3><p className="mt-1 text-xs leading-relaxed text-violet-800">{assessments.length+documents.length?assessments.length+' avaliação(ões) · '+documents.length+' PDF(s)':'Consulte os arquivos compartilhados.'}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-violet-800">Acessar <ArrowRight size={14}/></span>
+          </button>
+          <button type="button" onClick={()=>setTab('mensagens')} className="group rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-orange-100 p-4 text-left transition hover:-translate-y-1 hover:border-amber-300 hover:shadow-md">
+            <span className="inline-flex rounded-xl bg-amber-500 p-2.5 text-white"><MessageCircle size={20}/></span><h3 className="mt-3 font-bold text-amber-950">Falar com o fisioterapeuta</h3><p className="mt-1 line-clamp-2 text-xs leading-relaxed text-amber-900">{messages.length?messages[messages.length-1].body:'Envie uma dúvida ou mensagem por aqui.'}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-amber-900">Abrir conversa <ArrowRight size={14}/></span>
+          </button>
         </div>
         <PortalCard title="Últimas atualizações" icon={<Clock3 className="text-blue-700"/>}>{evolutions.slice(0,3).length?evolutions.slice(0,3).map(e=><div key={e.id} className="border-b py-2 last:border-0"><p className="text-sm font-semibold">{specialties[e.specialty_id]||e.specialty_id} · {datePt(e.session_date)}</p><p className="text-xs text-slate-500">{e.data?.patientResponse||e.data?.endingCondition||'Atendimento registrado pelo fisioterapeuta'}</p></div>):<p className="text-sm text-slate-500">Nenhuma evolução foi liberada ainda.</p>}</PortalCard>
       </div>}
