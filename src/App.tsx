@@ -709,6 +709,11 @@ export default function App() {
                 notify('success', `Agendamento de ${formatDatePtBr(saved.scheduledDate)} salvo.`);
                 return saved;
               }}
+              onDeleteAppointment={async (id) => {
+                if (!authUser) throw new Error('Sessão não autenticada.');
+                await deleteAppointment(authUser, id);
+                await refreshSnapshot(authUser);
+              }}
               onBack={() => handleNavigate({ type: 'dashboard' })}
               onOpenPatient={(patientId) => handleNavigate({ type: 'patient-record', patientId })}
             />
