@@ -215,7 +215,7 @@ class ClinicalPdfBuilder {
   }
 
   addMonthlySignatureBlock(patientSignature: string, professionalSignature: string, patientSignerName: string) {
-    this.ensureSpace(62);
+    this.ensureSpace(76);
     this.y += 3;
     this.addSectionTitle('Assinaturas de ciência e fechamento');
     const colWidth = (this.pageWidth - this.marginX * 2 - 12) / 2;
