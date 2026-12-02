@@ -281,7 +281,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => { setMonthlyReportError(''); setMonthlyReportOpen(true); }}
+              onClick={() => { setMonthlyReportError(''); setPatientSignature(''); setProfessionalSignature(''); setMonthlyReportSignerName(patients.find((item) => item.id === monthlyReportPatientId)?.fullName || ''); setMonthlyReportOpen(true); }}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-[#0B1F3A] transition-colors hover:border-[#1D4ED8] hover:bg-blue-50 whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <FileDown className="h-4 w-4" />
