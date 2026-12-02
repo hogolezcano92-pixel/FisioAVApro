@@ -10,6 +10,7 @@ import {
   Brain,
   Briefcase,
   ClipboardCheck,
+  CalendarDays,
   Compass,
   Droplets,
   ExternalLink,
@@ -293,7 +294,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Quick Clinical Module Shortcuts */}
-        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 xl:grid-cols-6">
           <button
             type="button"
             onClick={() => onNavigate({ type: 'patients' })}
@@ -305,6 +306,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
               <div className="text-xs text-slate-500 truncate">
                 Cadastro e prontuário digital
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate({ type: 'calendar' })}
+            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-left transition-colors hover:border-[#1D4ED8]/40 hover:bg-blue-50/40"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white">
+                <CalendarDays className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-display text-sm font-semibold text-slate-900 truncate">Agenda inteligente</div>
+                <div className="text-xs text-slate-500 truncate">Sessões e recorrências</div>
               </div>
             </div>
             <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
