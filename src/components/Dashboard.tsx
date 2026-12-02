@@ -305,121 +305,115 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Quick Clinical Module Shortcuts */}
-        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 xl:grid-cols-6">
-          <button
-            type="button"
-            onClick={() => onNavigate({ type: 'patients' })}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-left transition-colors hover:border-[#1D4ED8]/40 hover:bg-blue-50/40"
-          >
-            <div className="min-w-0">
-              <div className="font-display text-sm font-semibold text-slate-900 truncate">
-                Prontuários ({patientsCount})
-              </div>
-              <div className="text-xs text-slate-500 truncate">
-                Cadastro e prontuário digital
-              </div>
+        {/* Atalhos principais em cards */}
+        <section aria-label="Acesso rápido às ferramentas clínicas" className="mt-6 border-t border-slate-100 pt-6">
+          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="font-display text-base font-bold text-[#0B1F3A]">Acesso rápido</h2>
+              <p className="text-xs text-slate-500">Suas principais ferramentas clínicas em um só lugar.</p>
             </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
+            <span className="text-[11px] font-medium text-slate-400">6 ferramentas</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'patients' })}
+              aria-label={`Abrir prontuários, ${patientsCount} pacientes cadastrados`}
+              className="group flex min-h-[142px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-[154px] sm:p-5"
+            >
+              <div className="flex w-full items-start justify-between gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-600 group-hover:text-white sm:h-11 sm:w-11"><Users className="h-5 w-5" /></span>
+                <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold tabular-nums text-blue-700">{patientsCount}</span>
+              </div>
+              <div className="mt-4 min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Prontuário</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Cadastro e histórico dos pacientes</span>
+              </div>
+              <ArrowRight className="absolute sr-only" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate({ type: 'calendar' })}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-left transition-colors hover:border-[#1D4ED8]/40 hover:bg-blue-50/40"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white">
-                <CalendarDays className="h-4 w-4" />
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'calendar' })}
+              aria-label="Abrir agenda inteligente"
+              className="group flex min-h-[142px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:min-h-[154px] sm:p-5"
+            >
+              <div className="flex w-full items-start justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white sm:h-11 sm:w-11"><CalendarDays className="h-5 w-5" /></span>
+                <ArrowRight className="mt-1 h-4 w-4 text-slate-300 transition-all group-hover:translate-x-1 group-hover:text-emerald-600" />
               </div>
-              <div className="min-w-0">
-                <div className="font-display text-sm font-semibold text-slate-900 truncate">Agenda inteligente</div>
-                <div className="text-xs text-slate-500 truncate">Sessões e recorrências</div>
+              <div className="mt-4 min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Agenda inteligente</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Sessões, horários e recorrências</span>
               </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate({ type: 'reassessment' })}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-left transition-colors hover:border-[#1D4ED8]/40 hover:bg-blue-50/40"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0B1F3A] text-white">
-                <GitCompare className="h-4 w-4" />
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'reassessment' })}
+              aria-label="Abrir reavaliações"
+              className="group flex min-h-[142px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:min-h-[154px] sm:p-5"
+            >
+              <div className="flex w-full items-start justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700 transition-colors group-hover:bg-violet-600 group-hover:text-white sm:h-11 sm:w-11"><GitCompare className="h-5 w-5" /></span>
+                <ArrowRight className="mt-1 h-4 w-4 text-slate-300 transition-all group-hover:translate-x-1 group-hover:text-violet-600" />
               </div>
-              <div className="min-w-0">
-                <div className="font-display text-sm font-semibold text-slate-900 truncate">
-                  Reavaliação
-                </div>
-                <div className="text-xs text-slate-500 truncate">
-                  Comparativo funcional
-                </div>
+              <div className="mt-4 min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Reavaliação</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Comparativo da evolução funcional</span>
               </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate({ type: 'evolution' })}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-left transition-colors hover:border-[#1D4ED8]/40 hover:bg-blue-50/40"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-white">
-                <ClipboardCheck className="h-4 w-4" />
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'evolution' })}
+              aria-label={`Abrir evoluções, ${evolutionsCount} registros`}
+              className="group flex min-h-[142px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 sm:min-h-[154px] sm:p-5"
+            >
+              <div className="flex w-full items-start justify-between gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-700 transition-colors group-hover:bg-orange-600 group-hover:text-white sm:h-11 sm:w-11"><ClipboardCheck className="h-5 w-5" /></span>
+                <span className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-bold tabular-nums text-orange-700">{evolutionsCount}</span>
               </div>
-              <div className="min-w-0">
-                <div className="font-display text-sm font-semibold text-slate-900 truncate">
-                  Evoluções ({evolutionsCount})
-                </div>
-                <div className="text-xs text-slate-500 truncate">
-                  Histórico por sessão
-                </div>
+              <div className="mt-4 min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Evoluções</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Registros e histórico por sessão</span>
               </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate({ type: 'documents' })}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-left transition-colors hover:border-[#1D4ED8]/40 hover:bg-blue-50/40"
-          >
-            <div className="min-w-0">
-              <div className="font-display text-sm font-semibold text-slate-900 truncate">
-                Documentos ({documentsCount})
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'documents' })}
+              aria-label={`Abrir documentos, ${documentsCount} documentos`}
+              className="group flex min-h-[142px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-h-[154px] sm:p-5"
+            >
+              <div className="flex w-full items-start justify-between gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 transition-colors group-hover:bg-sky-600 group-hover:text-white sm:h-11 sm:w-11"><FileText className="h-5 w-5" /></span>
+                <span className="rounded-full bg-sky-50 px-2 py-1 text-[10px] font-bold tabular-nums text-sky-700">{documentsCount}</span>
               </div>
-              <div className="text-xs text-slate-500 truncate">
-                PDFs vinculados e assinados
+              <div className="mt-4 min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Documentos</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Relatórios, fichas e PDFs</span>
               </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate({ type: 'library' })}
-            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-left transition-colors hover:border-[#1D4ED8]/40 hover:bg-blue-50/40"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-white">
-                <BookOpen className="h-4 w-4" />
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'library' })}
+              aria-label="Abrir instrumentos e escalas"
+              className="group flex min-h-[142px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 sm:min-h-[154px] sm:p-5"
+            >
+              <div className="flex w-full items-start justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-700 transition-colors group-hover:bg-rose-600 group-hover:text-white sm:h-11 sm:w-11"><BookOpen className="h-5 w-5" /></span>
+                <ArrowRight className="mt-1 h-4 w-4 text-slate-300 transition-all group-hover:translate-x-1 group-hover:text-rose-600" />
               </div>
-              <div className="min-w-0">
-                <div className="font-display text-sm font-semibold text-slate-900 truncate">
-                  Instrumentos (20)
-                </div>
-                <div className="text-xs text-slate-500 truncate">
-                  Escalas e referências
-                </div>
+              <div className="mt-4 min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Instrumentos</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Escalas e testes funcionais</span>
               </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-          </button>
-        </div>
-      </section>
+            </button>
+          </div>
+        </section>
+</section>
 
       {/* Sessões agendadas para hoje */}
       {todaysAppointments.length > 0 && (
