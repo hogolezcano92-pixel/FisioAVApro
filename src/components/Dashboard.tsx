@@ -878,7 +878,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
                 <h3 id="monthly-report-title" className="font-display text-lg font-bold text-[#0B1F3A]">Relatório Mensal de Atendimentos</h3>
-                <p className="text-xs text-slate-500">Consolide os registros de todos os pacientes em um único PDF.</p>
+                <p className="text-xs text-slate-500">Feche o mês de um paciente por vez, com as assinaturas dos envolvidos.</p>
               </div>
               <button type="button" onClick={() => setMonthlyReportOpen(false)} className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100">Fechar</button>
             </div>
