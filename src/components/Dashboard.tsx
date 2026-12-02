@@ -169,7 +169,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
   const [monthlyReportType, setMonthlyReportType] = useState<'administrativo' | 'clinico'>('administrativo');
-  const [monthlyReportPatientId, setMonthlyReportPatientId] = useState('todos');
+  const [monthlyReportPatientId, setMonthlyReportPatientId] = useState('');
   const [monthlyReportError, setMonthlyReportError] = useState('');
   const [monthlyReportSignerName, setMonthlyReportSignerName] = useState('');
   const [patientSignature, setPatientSignature] = useState('');
@@ -874,7 +874,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Relatório Mensal de Atendimentos */}
       {monthlyReportOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="monthly-report-title">
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
                 <h3 id="monthly-report-title" className="font-display text-lg font-bold text-[#0B1F3A]">Relatório Mensal de Atendimentos</h3>
@@ -998,6 +998,10 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ title, value, onChange }) =
     event.preventDefault();
     canvas.setPointerCapture(event.pointerId);
     drawingRef.current = true;
+    context.beginPath();
+    context.arc(point.x, point.y, 2.2, 0, Math.PI * 2);
+    context.fillStyle = '#0B1F3A';
+    context.fill();
     context.beginPath();
     context.moveTo(point.x, point.y);
   };
