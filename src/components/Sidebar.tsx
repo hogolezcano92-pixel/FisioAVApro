@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   BookOpen,
   ClipboardCheck,
+  CalendarDays,
   FilePlus2,
   FileText,
   GitCompare,
@@ -21,6 +22,7 @@ import { Logo } from './Logo';
 export type ActiveRoute =
   | { type: 'dashboard' }
   | { type: 'patients' }
+  | { type: 'calendar' }
   | { type: 'patient-portal' }
   | { type: 'patient-record'; patientId: string }
   | { type: 'assessment'; specialtyId: SpecialtyId }
@@ -100,6 +102,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="truncate">Pacientes</span>
           </span>
           <span className="font-mono text-[11px] text-slate-300 tabular-nums">{patientsCount}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate({ type: 'calendar' })}
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+            route.type === 'calendar' ? 'bg-[#1D4ED8] text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <CalendarDays className="h-4 w-4 shrink-0" />
+          <span className="truncate">Agenda</span>
         </button>
 
         <button
