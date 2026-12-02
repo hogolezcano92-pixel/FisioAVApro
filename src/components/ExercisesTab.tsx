@@ -4,6 +4,7 @@ import { PatientExerciseLog, PatientExercisePrescription } from '../types/exerci
 import { EXERCISE_ATLAS } from '../assets/exerciseAtlas';
 import { BELL_EXERCISE_IMAGES } from '../assets/bellExerciseImages';
 import { BELL_SMILE_IMAGE } from '../assets/bellSmileImage';
+import { GERIATRIC_EXERCISE_ATLAS } from '../assets/geriatricExerciseImages';
 
 interface ExerciseDefinition {
   id: string; name: string; category: string; objective: string; instructions: string[];
@@ -27,6 +28,12 @@ const EXERCISES: ExerciseDefinition[] = [
   { id:'facial-brow-raise', name:'Elevação suave das sobrancelhas', category:'Paralisia facial', objective:'Treinar recrutamento seletivo do músculo frontal com baixa amplitude e feedback visual.', instructions:['Sente-se diante do espelho, com testa, mandíbula e pescoço relaxados.','Tente elevar levemente as sobrancelhas, sem enrugar a testa com força ou elevar os ombros.','Retorne ao repouso completo e observe se o movimento ocorre sem compensações.'], precautions:'Realizar somente se houver movimento voluntário disponível e sem esforço máximo. Interromper se surgir movimento associado indesejado, dor, tensão ou fadiga. Priorizar qualidade e simetria, não amplitude.', defaultSets:1, defaultReps:'3 a 5 tentativas suaves', holdSeconds:0, equipment:'Espelho' },
   { id:'facial-nose-wrinkle', name:'Ativação nasal seletiva e suave', category:'Paralisia facial', objective:'Facilitar controle motor da região nasal, com atenção à dissociação de movimentos faciais.', instructions:['Mantenha o rosto em repouso diante do espelho.','Tente uma pequena contração da região nasal, como um início de enrugamento, sem apertar os olhos ou contrair toda a face.','Relaxe completamente entre as tentativas e compare a qualidade do movimento.'], precautions:'Não insistir se o movimento provocar fechamento ocular associado, assimetria excessiva ou tensão. Não realizar contração máxima; suspender diante de dor ou fadiga.', defaultSets:1, defaultReps:'3 a 5 tentativas de baixa amplitude', holdSeconds:0, equipment:'Espelho' },
   { id:'facial-cheek-puff', name:'Ativação suave das bochechas', category:'Paralisia facial', objective:'Trabalhar controle perioral e das bochechas como tarefa funcional graduada.', instructions:['Sente-se diante do espelho, com os lábios em contato leve.','Se houver controle labial suficiente, acumule uma pequena quantidade de ar nas bochechas, sem soprar ou fazer força.','Libere o ar lentamente e retorne ao repouso completo.'], precautions:'Usar apenas se houver vedamento labial funcional e sem escape importante de ar. Evitar insuflação máxima, pressão forte ou repetição até fadiga; suspender se houver sincinesia ou aumento de tensão.', defaultSets:1, defaultReps:'3 tentativas curtas, conforme controle', holdSeconds:0, equipment:'Espelho' },
+  { id:'geriatric-hip-abduction', name:'Abdução de quadril em pé', category:'Geriatria / Fortalecimento', objective:'Fortalecer abdutores do quadril e contribuir para estabilidade pélvica durante a marcha.', instructions:['Fique em pé atrás de uma cadeira firme e segure o encosto.','Mantenha o tronco ereto e leve uma perna para o lado, sem inclinar o corpo.','Retorne lentamente; complete as repetições e alterne o lado.'], precautions:'Manter apoio firme e movimento curto, sem rodar o tronco ou inclinar a pelve. Adaptar amplitude e resistência; interromper se houver dor ou perda de equilíbrio.', defaultSets:2, defaultReps:'8 a 10 repetições por lado', holdSeconds:0, equipment:'Cadeira firme' },
+  { id:'geriatric-hip-extension', name:'Extensão de quadril em pé', category:'Geriatria / Fortalecimento', objective:'Fortalecer extensores do quadril para auxiliar propulsão e controle durante a marcha.', instructions:['Fique em pé atrás de uma cadeira firme, segurando o encosto.','Leve uma perna para trás sem arquear a região lombar.','Retorne devagar e repita; depois troque a perna.'], precautions:'Evitar inclinar o tronco ou aumentar a lordose lombar. Usar apoio e supervisão conforme risco de queda; respeitar dor e restrições articulares.', defaultSets:2, defaultReps:'8 a 10 repetições por lado', holdSeconds:0, equipment:'Cadeira firme' },
+  { id:'geriatric-knee-flexion', name:'Flexão de joelho em pé', category:'Geriatria / Fortalecimento', objective:'Fortalecer isquiotibiais e treinar controle do membro inferior em apoio.', instructions:['Fique em pé atrás de uma cadeira firme, com os pés paralelos.','Flexione um joelho levando o calcanhar em direção aos glúteos, sem mover a coxa para frente.','Desça lentamente e alterne os lados.'], precautions:'Não forçar amplitude nem compensar com flexão do quadril ou tronco. Garantir apoio estável e adaptar se houver dor no joelho.', defaultSets:2, defaultReps:'8 a 10 repetições por lado', holdSeconds:0, equipment:'Cadeira firme' },
+  { id:'geriatric-semi-tandem', name:'Equilíbrio em semi-tandem', category:'Geriatria / Equilíbrio', objective:'Treinar estabilidade estática e ajustes posturais com redução gradual da base de suporte.', instructions:['Fique ao lado de uma bancada ou barra firme, com as mãos próximas ao apoio.','Posicione um pé um pouco à frente do outro, sem alinhar totalmente calcanhar e ponta.','Mantenha a posição por 10 a 20 segundos; troque a posição dos pés.'], precautions:'Realizar junto a apoio fixo e com supervisão próxima. Iniciar com base mais ampla e reduzir apenas se houver controle seguro; não usar olhos fechados sem indicação e proteção.', defaultSets:2, defaultReps:'10 a 20 segundos por posição', holdSeconds:0, equipment:'Bancada ou barra fixa' },
+  { id:'geriatric-step-up', name:'Subida em degrau baixo com apoio', category:'Geriatria / Equilíbrio', objective:'Treinar transferência de peso, coordenação e equilíbrio dinâmico em tarefa funcional.', instructions:['Posicione-se diante de um degrau baixo e antiderrapante, segurando um apoio firme.','Coloque um pé no degrau e transfira o peso para esse membro para subir.','Desça de forma lenta e controlada; alterne a perna inicial.'], precautions:'Usar degrau baixo, estável e antiderrapante, com supervisão próxima. Evitar se não houver força ou controle suficientes; interromper diante de dor, tontura ou instabilidade.', defaultSets:1, defaultReps:'5 a 8 repetições por lado', holdSeconds:0, equipment:'Degrau baixo e apoio firme' },
+  { id:'geriatric-lateral-step', name:'Passos laterais com apoio', category:'Geriatria / Equilíbrio', objective:'Treinar deslocamento lateral, controle do centro de massa e equilíbrio dinâmico.', instructions:['Fique em pé ao lado de uma bancada ou barra firme, com as mãos próximas ao apoio.','Dê um passo curto para o lado e aproxime o outro pé, sem cruzar as pernas.','Repita alguns passos em uma direção e retorne, mantendo o tronco ereto.'], precautions:'Manter percurso livre de obstáculos e apoio ao alcance. Usar passos curtos, sem cruzar os pés; supervisionar de perto em pessoas com histórico de quedas.', defaultSets:2, defaultReps:'5 passos para cada lado', holdSeconds:0, equipment:'Bancada ou barra fixa' },
 ];
 const CATEGORIES = ['Todas', ...Array.from(new Set(EXERCISES.map((e) => e.category)))];
 
@@ -39,6 +46,12 @@ const EXERCISE_IMAGE_POSITIONS: Record<string, { col: number; row: number }> = {
   'shoulder-flexion': { col: 1, row: 1 },
   'scapular-retraction': { col: 2, row: 1 },
   bridging: { col: 3, row: 1 },
+  'geriatric-hip-abduction': { col: 0, row: 0 },
+  'geriatric-hip-extension': { col: 1, row: 0 },
+  'geriatric-knee-flexion': { col: 2, row: 0 },
+  'geriatric-semi-tandem': { col: 0, row: 1 },
+  'geriatric-step-up': { col: 1, row: 1 },
+  'geriatric-lateral-step': { col: 2, row: 1 },
   'seated-weight-shift': { col: 0, row: 2 },
   'diaphragmatic-breathing': { col: 1, row: 2 },
   'facial-smile': { col: 2, row: 2 },
@@ -54,16 +67,17 @@ function ExerciseIllustration({ variant, label }: { variant: string; label: stri
     );
   }
   const position = EXERCISE_IMAGE_POSITIONS[variant] ?? { col: 0, row: 0 };
+  const geriatric = variant.startsWith('geriatric-');
   return (
     <div
       role="img"
       aria-label={`Demonstração ilustrativa em 3D de ${label}, com posição inicial e execução`}
       className="h-28 w-32 shrink-0 rounded-xl border border-slate-100 bg-slate-50"
       style={{
-        backgroundImage: `url(${EXERCISE_ATLAS})`,
+        backgroundImage: `url(${geriatric ? GERIATRIC_EXERCISE_ATLAS : EXERCISE_ATLAS})`,
         backgroundRepeat: 'no-repeat',
-        backgroundSize: '400% 300%',
-        backgroundPosition: `${(position.col / 3) * 100}% ${(position.row / 2) * 100}%`,
+        backgroundSize: geriatric ? '300% 200%' : '400% 300%',
+        backgroundPosition: geriatric ? `${(position.col / 2) * 100}% ${position.row * 100}%` : `${(position.col / 3) * 100}% ${(position.row / 2) * 100}%`,
       }}
     />
   );
