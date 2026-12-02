@@ -44,7 +44,6 @@ import {
   signOutClinicalSession,
 } from './services/clinicalRepository';
 import {
-  AppointmentRecord,
   AssessmentRecord,
   AssessmentStepId,
   AuthSessionUser,
