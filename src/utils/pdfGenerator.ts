@@ -214,6 +214,40 @@ class ClinicalPdfBuilder {
     this.y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5.5;
   }
 
+  addMonthlySignatureBlock(patientSignature: string, professionalSignature: string, patientSignerName: string) {
+    this.ensureSpace(62);
+    this.y += 3;
+    this.addSectionTitle('Assinaturas de ciência e fechamento');
+    const colWidth = (this.pageWidth - this.marginX * 2 - 12) / 2;
+    const leftX = this.marginX;
+    const rightX = this.marginX + colWidth + 12;
+    const imageY = this.y;
+    this.doc.addImage(patientSignature, 'PNG', leftX + 3, imageY, colWidth - 6, 18, undefined, 'FAST');
+    this.doc.addImage(professionalSignature, 'PNG', rightX + 3, imageY, colWidth - 6, 18, undefined, 'FAST');
+    this.y += 21;
+    this.doc.setDrawColor(...NAVY);
+    this.doc.setLineWidth(0.35);
+    this.doc.line(leftX + 2, this.y, leftX + colWidth - 2, this.y);
+    this.doc.line(rightX + 2, this.y, rightX + colWidth - 2, this.y);
+    this.y += 4.5;
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.2);
+    this.doc.setTextColor(...NAVY);
+    this.doc.text(patientSignerName, leftX + colWidth / 2, this.y, { align: 'center', maxWidth: colWidth });
+    this.doc.text(PROFESSIONAL_INFO.therapistName, rightX + colWidth / 2, this.y, { align: 'center', maxWidth: colWidth });
+    this.y += 4;
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(7.6);
+    this.doc.setTextColor(...SLATE_TEXT);
+    this.doc.text('Paciente / responsável', leftX + colWidth / 2, this.y, { align: 'center' });
+    this.doc.text(`Fisioterapeuta · ${PROFESSIONAL_INFO.crefito}`, rightX + colWidth / 2, this.y, { align: 'center' });
+    this.y += 5;
+    this.doc.setFontSize(7.5);
+    this.doc.setTextColor(...MUTED_TEXT);
+    this.doc.text(`Assinaturas registradas digitalmente na tela · ${this.evalDate}`, this.pageWidth / 2, this.y, { align: 'center' });
+    this.y += 4;
+  }
+
   addSignatureBlock() {
     this.ensureSpace(34);
     this.y += 4;
@@ -1155,6 +1189,9 @@ export function generateMonthlyAppointmentsPdf(params: {
   month: string;
   reportType: 'administrativo' | 'clinico';
   patientId?: string;
+  patientSignature: string;
+  professionalSignature: string;
+  patientSignerName: string;
 }) {
   const selectedPatient = params.patientId && params.patientId !== 'todos'
     ? params.patients.find((item) => item.id === params.patientId)
@@ -1287,7 +1324,7 @@ export function generateMonthlyAppointmentsPdf(params: {
     });
   }
 
-  pdf.addSignatureBlock();
+  pdf.addMonthlySignatureBlock(params.patientSignature, params.professionalSignature, params.patientSignerName);
   const safeMonth = params.month.replace('-', '_');
   return pdf.finalizeAndSave(
     buildPdfFileName(
