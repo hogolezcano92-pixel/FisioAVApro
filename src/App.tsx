@@ -5,6 +5,7 @@ import { AuthGate } from './components/AuthGate';
 import { PasswordRecoveryPage } from './components/PasswordRecoveryPage';
 import { ConfirmModal } from './components/ConfirmModal';
 import { Dashboard } from './components/Dashboard';
+import { CalendarView } from './components/CalendarView';
 import { DocumentPreviewModal } from './components/DocumentPreviewModal';
 import { DocumentsHubView } from './components/DocumentsHubView';
 import { EvolutionView } from './components/EvolutionView';
@@ -43,6 +44,7 @@ import {
   signOutClinicalSession,
 } from './services/clinicalRepository';
 import {
+  AppointmentRecord,
   AssessmentRecord,
   AssessmentStepId,
   AuthSessionUser,
@@ -664,6 +666,21 @@ export default function App() {
                 setPendingConfirm({ type: 'assessment', specialtyId })
               }
               onRequestClearAll={() => setPendingConfirm({ type: 'all' })}
+            />
+          )}
+
+          {route.type === 'calendar' && (
+            <CalendarView
+              patients={snapshot.patients}
+              appointments={snapshot.appointments}
+              onSaveAppointment={async (appt) => {
+                const saved = await saveAppointment(authUser, appt);
+                await refreshSnapshot(authUser);
+                notify('success', `Agendamento de ${formatDatePtBr(saved.scheduledDate)} salvo.`);
+                return saved;
+              }}
+              onBack={() => handleNavigate({ type: 'dashboard' })}
+              onOpenPatient={(patientId) => handleNavigate({ type: 'patient-record', patientId })}
             />
           )}
 
