@@ -40,6 +40,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const patientMap = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
   const monthDays = useMemo(() => {
@@ -70,6 +71,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
     setSpecialtyId('ortopedia');
     setNotes('');
     setError('');
+    setSuccessMessage('');
     setModalOpen(true);
   };
 
@@ -92,9 +94,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
     }
     if (!dates.length) { setError('Nenhuma data corresponde aos dias selecionados neste período.'); return; }
 
-    const occupied = new Set(appointments.filter((a) => a.status !== 'cancelado').map((a) => `${a.scheduledDate}|${a.scheduledTime}`));
-    const available = dates.filter((date) => !occupied.has(`${date}|${time}`));
-    if (!available.length) { setError('Todos os horários escolhidos já possuem atendimento agendado.'); return; }
+    const startMinutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const endMinutes = startMinutes + duration;
+    const available = dates.filter((date) => {
+      return !appointments.some((a) => {
+        if (a.scheduledDate !== date || a.status === 'cancelado') return false;
+        const existingStart = Number(a.scheduledTime.slice(0, 2)) * 60 + Number(a.scheduledTime.slice(3, 5));
+        const existingEnd = existingStart + a.durationMinutes;
+        return startMinutes < existingEnd && existingStart < endMinutes;
+      });
+    });
+    if (!available.length) { setError('Todos os horários do período conflitam com atendimentos já agendados.'); return; }
 
     setSaving(true);
     try {
@@ -114,6 +124,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
       setSelectedDate(available[0]);
       const firstSavedDate = new Date(`${available[0]}T12:00:00`);
       setMonth(new Date(firstSavedDate.getFullYear(), firstSavedDate.getMonth(), 1));
+      setSuccessMessage(`${available.length} atendimento(s) agendado(s).${dates.length > available.length ? ` ${dates.length - available.length} data(s) foram ignoradas por conflito de horário.` : ''}`);
       setModalOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível concluir os agendamentos.');
@@ -136,6 +147,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
           <div className="rounded-xl bg-slate-50 p-3"><strong className="block text-xl text-slate-800">{monthAppointments.length}</strong><span className="text-xs text-slate-600">Neste mês</span></div>
         </div>
       </section>
+
+      {successMessage && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{successMessage}</div>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_0.9fr]">
         <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
