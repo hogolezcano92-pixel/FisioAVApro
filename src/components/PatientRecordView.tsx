@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Activity,
   ArrowLeft,
   Calendar,
   ClipboardCheck,
@@ -538,15 +539,15 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
     }
   };
 
-  const TABS: Array<{ id: ProntuarioTab; label: string; count?: number }> = [
-    { id: 'resumo', label: '1. Resumo Clínico' },
-    { id: 'avaliacoes', label: '2. Avaliações', count: patientAssessments.length },
-    { id: 'evolucoes', label: '3. Evoluções', count: patientEvolutions.length },
-    { id: 'reavaliacoes', label: '4. Reavaliações', count: patientReassessments.length },
-    { id: 'documentos', label: '5. Documentos e PDFs', count: patientDocuments.length },
-    { id: 'plano', label: '6. Plano Terapêutico', count: patientPlans.length },
-    { id: 'atendimentos', label: '7. Histórico de Atendimentos', count: patientAppointments.length },
-    { id: 'exercicios', label: '8. Exercícios', count: exercisePrescriptions.length },
+  const TABS: Array<{ id: ProntuarioTab; label: string; description: string; count?: number; icon: React.ReactNode }> = [
+    { id: 'resumo', label: 'Resumo clínico', description: 'Dados do paciente e linha do tempo', icon: <Activity className="h-5 w-5" /> },
+    { id: 'avaliacoes', label: 'Avaliações', description: 'Fichas e avaliações fisioterapêuticas', count: patientAssessments.length, icon: <Stethoscope className="h-5 w-5" /> },
+    { id: 'evolucoes', label: 'Evoluções', description: 'Registros das sessões realizadas', count: patientEvolutions.length, icon: <ClipboardCheck className="h-5 w-5" /> },
+    { id: 'reavaliacoes', label: 'Reavaliações', description: 'Comparação da evolução funcional', count: patientReassessments.length, icon: <GitCompare className="h-5 w-5" /> },
+    { id: 'plano', label: 'Plano terapêutico', description: 'Objetivos, condutas e frequência', count: patientPlans.length, icon: <Target className="h-5 w-5" /> },
+    { id: 'atendimentos', label: 'Atendimentos', description: 'Agenda e histórico de sessões', count: patientAppointments.length, icon: <Calendar className="h-5 w-5" /> },
+    { id: 'exercicios', label: 'Exercícios', description: 'Prescrições e registros de execução', count: exercisePrescriptions.length, icon: <Plus className="h-5 w-5" /> },
+    { id: 'documentos', label: 'Documentos e PDFs', description: 'Relatórios, fichas e arquivos', count: patientDocuments.length, icon: <FileText className="h-5 w-5" /> },
   ];
 
   return (
@@ -683,9 +684,13 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
           </div>
         </div>
 
-        {/* 7 Tabs Navigation */}
-        <nav aria-label="Abas do prontuário" className="border-t border-slate-100 pt-4 overflow-x-auto">
-          <div className="flex items-center gap-1.5 min-w-max">
+        {/* Navegação do prontuário em cards */}
+        <nav aria-label="Seções do prontuário" className="border-t border-slate-100 pt-5">
+          <div className="mb-3">
+            <h2 className="text-sm font-bold text-[#0B1F3A]">Navegação do prontuário</h2>
+            <p className="mt-1 text-xs text-slate-500">Selecione uma área para consultar ou registrar informações deste paciente.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {TABS.map((t) => {
               const active = activeTab === t.id;
               return (
@@ -693,18 +698,29 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                   key={t.id}
                   type="button"
                   onClick={() => setActiveTab(t.id)}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`group min-h-[112px] rounded-xl border p-3.5 text-left transition-all sm:p-4 ${
                     active
-                      ? 'bg-[#1D4ED8] text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                      ? 'border-blue-300 bg-blue-50 shadow-sm ring-1 ring-blue-200'
+                      : 'border-slate-200 bg-white hover:border-blue-200 hover:bg-slate-50 hover:shadow-sm'
                   }`}
                 >
-                  <span>{t.label}</span>
-                  {typeof t.count === 'number' && (
-                    <span className={`ml-1.5 font-mono tabular-nums ${active ? 'text-blue-100' : 'text-slate-400'}`}>
-                      ({t.count})
+                  <div className="flex items-start justify-between gap-2">
+                    <span className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${
+                      active ? 'bg-[#1D4ED8] text-white' : 'bg-slate-100 text-[#1D4ED8] group-hover:bg-blue-100'
+                    }`}>
+                      {t.icon}
                     </span>
-                  )}
+                    {typeof t.count === 'number' && (
+                      <span className={`min-w-7 rounded-full px-2 py-1 text-center font-mono text-xs font-bold tabular-nums ${
+                        active ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
+                      }`}>
+                        {t.count}
+                      </span>
+                    )}
+                  </div>
+                  <span className="mt-3 block text-xs font-bold text-[#0B1F3A] sm:text-sm">{t.label}</span>
+                  <span className="mt-1 block text-[10px] leading-snug text-slate-500 sm:text-xs">{t.description}</span>
                 </button>
               );
             })}
