@@ -42,7 +42,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [pendingAction, setPendingAction] = useState<{ appointment: AppointmentRecord; action: 'cancel' | 'delete' } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ appointment: AppointmentRecord; action: 'cancel' | 'delete' | 'reschedule' } | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState(today);
+  const [rescheduleTime, setRescheduleTime] = useState('08:00');
   const [actionBusy, setActionBusy] = useState(false);
 
   const patientMap = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
@@ -70,6 +72,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
       if (pendingAction.action === 'cancel') {
         await onSaveAppointment({ ...pendingAction.appointment, status: 'cancelado' });
         setSuccessMessage('Agendamento cancelado. O histórico foi preservado.');
+      } else if (pendingAction.action === 'reschedule') {
+        const original = pendingAction.appointment;
+        const start = Number(rescheduleTime.slice(0, 2)) * 60 + Number(rescheduleTime.slice(3, 5));
+        const conflict = appointments.some((a) => {
+          if (a.id === original.id || a.scheduledDate !== rescheduleDate || a.status !== 'agendado') return false;
+          const existingStart = Number(a.scheduledTime.slice(0, 2)) * 60 + Number(a.scheduledTime.slice(3, 5));
+          return start < existingStart + a.durationMinutes && existingStart < start + original.durationMinutes;
+        });
+        if (conflict) { setError('Este horário conflita com outro atendimento já agendado. Escolha outro horário.'); return; }
+        await onSaveAppointment({ ...original, status: 'cancelado' });
+        await onSaveAppointment({ patientId: original.patientId, specialtyId: original.specialtyId, scheduledDate: rescheduleDate, scheduledTime: rescheduleTime, durationMinutes: original.durationMinutes, attendanceMode: original.attendanceMode, appointmentType: original.appointmentType, status: 'agendado', notes: original.notes });
+        setSelectedDate(rescheduleDate);
+        const newMonth = new Date(`${rescheduleDate}T12:00:00`);
+        setMonth(new Date(newMonth.getFullYear(), newMonth.getMonth(), 1));
+        setSuccessMessage(`Sessão reagendada para ${formatDatePtBr(rescheduleDate)} às ${rescheduleTime}. O agendamento anterior foi preservado como cancelado.`);
       } else {
         await onDeleteAppointment(pendingAction.appointment.id);
         setSuccessMessage('Agendamento excluído definitivamente.');
@@ -197,6 +214,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
                 <div className="flex min-w-0 items-center gap-3"><div className="rounded-lg bg-blue-50 p-2 text-blue-700"><Clock3 className="h-4 w-4"/></div><div className="min-w-0"><div className="font-semibold text-sm text-slate-800">{a.scheduledTime} · {patientMap.get(a.patientId)?.fullName||'Paciente'}</div><div className="text-xs text-slate-500">{a.durationMinutes} min · {a.status}</div></div></div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                   <button type="button" onClick={()=>onOpenPatient(a.patientId)} className="text-xs font-semibold text-blue-700 hover:underline">Prontuário</button>
+                  {a.status === 'agendado' && <button type="button" onClick={()=>{setRescheduleDate(a.scheduledDate);setRescheduleTime(a.scheduledTime);setPendingAction({appointment:a,action:'reschedule'});}} className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-50">Reagendar</button>}
                   {a.status === 'agendado' && <button type="button" onClick={()=>setPendingAction({appointment:a,action:'cancel'})} className="rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50">Cancelar</button>}
                   {a.status !== 'realizado' && <button type="button" onClick={()=>setPendingAction({appointment:a,action:'delete'})} className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">Excluir</button>}
                 </div>
@@ -216,13 +234,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
 
       {pendingAction && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4">
         <div role="dialog" aria-modal="true" className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-2xl">
-          <h2 className="text-lg font-bold text-[#0B1F3A]">{pendingAction.action === 'cancel' ? 'Cancelar agendamento?' : 'Excluir agendamento?'}</h2>
+          <h2 className="text-lg font-bold text-[#0B1F3A]">{pendingAction.action === 'cancel' ? 'Cancelar agendamento?' : pendingAction.action === 'reschedule' ? 'Reagendar sessão?' : 'Excluir agendamento?'}</h2>
           <p className="text-sm text-slate-600">{pendingAction.action === 'cancel'
             ? 'A sessão será marcada como cancelada e deixará de aparecer entre os atendimentos ativos. O registro será preservado no histórico.'
-            : 'Esta ação removerá definitivamente este agendamento da agenda. Ela não apaga evoluções ou documentos já registrados no prontuário.'}</p>
+            : pendingAction.action === 'reschedule'
+              ? 'Escolha a nova data e horário. O agendamento original será preservado como cancelado e uma nova sessão será criada para o mesmo paciente.'
+              : 'Esta ação removerá definitivamente este agendamento da agenda. Ela não apaga evoluções ou documentos já registrados no prontuário.'}</p>
           <div className="rounded-lg bg-slate-50 p-3 text-sm"><strong>{patientMap.get(pendingAction.appointment.patientId)?.fullName || 'Paciente'}</strong><div className="text-xs text-slate-500">{formatDatePtBr(pendingAction.appointment.scheduledDate)} às {pendingAction.appointment.scheduledTime}</div></div>
+          {pendingAction.action === 'reschedule' && <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-slate-700">Nova data<input type="date" min={today} value={rescheduleDate} onChange={e=>setRescheduleDate(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3" /></label><label className="text-sm font-medium text-slate-700">Novo horário<input type="time" value={rescheduleTime} onChange={e=>setRescheduleTime(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3" /></label></div>}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <div className="flex justify-end gap-2"><button type="button" disabled={actionBusy} onClick={()=>{setPendingAction(null);setError('');}} className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700">Voltar</button><button type="button" disabled={actionBusy} onClick={executeAppointmentAction} className={`min-h-10 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60 ${pendingAction.action === 'cancel' ? 'bg-amber-700 hover:bg-amber-800' : 'bg-red-700 hover:bg-red-800'}`}>{actionBusy ? 'Processando...' : pendingAction.action === 'cancel' ? 'Confirmar cancelamento' : 'Excluir definitivamente'}</button></div>
+          <div className="flex justify-end gap-2"><button type="button" disabled={actionBusy} onClick={()=>{setPendingAction(null);setError('');}} className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700">Voltar</button><button type="button" disabled={actionBusy} onClick={executeAppointmentAction} className={`min-h-10 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60 ${pendingAction.action === 'cancel' ? 'bg-amber-700 hover:bg-amber-800' : 'bg-red-700 hover:bg-red-800'}`}>{actionBusy ? 'Processando...' : pendingAction.action === 'cancel' ? 'Confirmar cancelamento' : pendingAction.action === 'reschedule' ? 'Confirmar reagendamento' : 'Excluir definitivamente'}</button></div>
         </div>
       </div>}
       {modalOpen&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4"><form onSubmit={createAppointments} className="max-h-[92vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl">
