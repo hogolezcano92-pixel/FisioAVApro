@@ -136,6 +136,7 @@ interface DashboardProps {
   evolutions: DailyEvolutionRecord[];
   onOpenSpecialty: (specialtyId: SpecialtyId, initialStep?: 'identificacao' | 'relatorio') => void;
   onNavigate: (route: ActiveRoute) => void;
+  onStartAppointment: (appointment: AppointmentRecord) => void;
   onRequestClearAssessment: (specialtyId: SpecialtyId) => void;
   onRequestClearAll: () => void;
 }
@@ -153,6 +154,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   evolutions,
   onOpenSpecialty,
   onNavigate,
+  onStartAppointment,
   onRequestClearAssessment,
   onRequestClearAll,
 }) => {
@@ -169,6 +171,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [monthlyReportType, setMonthlyReportType] = useState<'administrativo' | 'clinico'>('administrativo');
   const [monthlyReportPatientId, setMonthlyReportPatientId] = useState('todos');
   const [monthlyReportError, setMonthlyReportError] = useState('');
+
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const todaysAppointments = useMemo(
+    () => appointments
+      .filter((item) => item.scheduledDate === todayKey && item.status === 'agendado')
+      .sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime)),
+    [appointments, todayKey]
+  );
+  const patientById = useMemo(() => new Map(patients.map((patient) => [patient.id, patient])), [patients]);
 
   const filteredSpecialties = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -408,6 +420,46 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </button>
         </div>
       </section>
+
+      {/* Sessões agendadas para hoje */}
+      {todaysAppointments.length > 0 && (
+        <section className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#0B1F3A]">
+                <CalendarDays className="h-5 w-5 text-blue-700" /> Atendimentos de hoje
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">{formatDatePtBr(todayKey)} · {todaysAppointments.length} sessão(ões) aguardando registro</p>
+            </div>
+            <button type="button" onClick={() => onNavigate({ type: 'calendar' })} className="text-xs font-semibold text-blue-700 hover:underline">Abrir agenda</button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {todaysAppointments.map((appointment) => {
+              const patient = patientById.get(appointment.patientId);
+              return (
+                <div key={appointment.id} className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#0B1F3A]">
+                      <span className="rounded-lg bg-blue-50 px-2 py-1 text-blue-800">{appointment.scheduledTime}</span>
+                      <span className="truncate">{patient?.fullName || 'Paciente não encontrado'}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">{appointment.durationMinutes} min · {appointment.attendanceMode}</p>
+                    {appointment.notes && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{appointment.notes}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!patient}
+                    onClick={() => onStartAppointment(appointment)}
+                    className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  >
+                    <ClipboardCheck className="h-4 w-4" /> Registrar atendimento
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Interactive clinical overview */}
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Resumo clínico">
