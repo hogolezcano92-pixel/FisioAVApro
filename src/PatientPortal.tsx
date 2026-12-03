@@ -11,6 +11,7 @@ type PortalAssessment = {
 };
 type PortalDocument = {
   id: string; title: string; document_type: string; document_date: string;
+  related_record_id: string | null; created_at: string;
   professional_name: string; professional_crefito: string; storage_bucket: string;
   storage_path: string; file_name: string;
 };
@@ -44,9 +45,10 @@ export default function PatientPortal() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const loadPortal = useCallback(async (id: string) => {
+  const loadPortal = useCallback(async (id: string, silent = false) => {
     if (!supabase) return;
-    setLoading(true); setError('');
+    if (!silent) setLoading(true);
+    setError('');
     try {
       const { data: access, error: accessError } = await supabase
         .from('patient_portal_access').select('patient_id').eq('patient_user_id', id).eq('active', true).maybeSingle();
@@ -63,15 +65,28 @@ export default function PatientPortal() {
       const documentIds = (shares ?? []).filter(x => x.record_type === 'document').map(x => x.record_id);
       const [aRes, dRes] = await Promise.all([
         assessmentIds.length ? supabase.from('assessments').select('id,specialty_id,evaluation_date,data').in('id', assessmentIds).order('evaluation_date', { ascending: false }) : Promise.resolve({ data: [], error: null }),
-        documentIds.length ? supabase.from('clinical_documents').select('id,title,document_type,document_date,professional_name,professional_crefito,storage_bucket,storage_path,file_name').in('id', documentIds).order('document_date', { ascending: false }) : Promise.resolve({ data: [], error: null }),
+        documentIds.length ? supabase.from('clinical_documents').select('id,title,document_type,document_date,related_record_id,created_at,professional_name,professional_crefito,storage_bucket,storage_path,file_name').in('id', documentIds).order('document_date', { ascending: false }) : Promise.resolve({ data: [], error: null }),
       ]);
       if (aRes.error) throw aRes.error;
       if (dRes.error) throw dRes.error;
-      setPortalData({ patientId, patientName: patient.full_name, assessments: (aRes.data ?? []) as PortalAssessment[], documents: (dRes.data ?? []) as PortalDocument[] });
+      const newestDocuments = new Map<string, PortalDocument>();
+      for (const doc of (dRes.data ?? []) as PortalDocument[]) {
+        const key = doc.related_record_id
+          ? [doc.related_record_id, doc.document_type, doc.document_date, doc.title].join('|')
+          : doc.id;
+        const previous = newestDocuments.get(key);
+        if (!previous || doc.created_at > previous.created_at) newestDocuments.set(key, doc);
+      }
+      setPortalData({
+        patientId,
+        patientName: patient.full_name,
+        assessments: (aRes.data ?? []) as PortalAssessment[],
+        documents: [...newestDocuments.values()].sort((a, b) => b.document_date.localeCompare(a.document_date) || b.created_at.localeCompare(a.created_at)),
+      });
       setNeedsInvite(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível carregar o portal.');
-    } finally { setLoading(false); }
+    } finally { if (!silent) setLoading(false); }
   }, []);
 
   useEffect(() => {
@@ -86,6 +101,27 @@ export default function PatientPortal() {
     });
     return () => listener.subscription.unsubscribe();
   }, [loadPortal]);
+
+  // Mantém avaliações e PDFs sincronizados com os compartilhamentos do profissional.
+  useEffect(() => {
+    if (!supabase || !userId || !portalData?.patientId) return;
+    const patientId = portalData.patientId;
+    const refresh = () => { void loadPortal(userId, true); };
+    const channel = supabase.channel('patient-portal-documents-' + patientId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'patient_portal_shares', filter: 'patient_id=eq.' + patientId }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clinical_documents', filter: 'patient_id=eq.' + patientId }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'assessments', filter: 'patient_id=eq.' + patientId }, refresh)
+      .subscribe();
+    const onFocus = () => refresh();
+    const onVisibility = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      void supabase.removeChannel(channel);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [userId, portalData?.patientId, loadPortal]);
 
   const handleAuth = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
