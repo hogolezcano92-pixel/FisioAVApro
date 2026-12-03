@@ -561,6 +561,19 @@ export async function saveEvolutionRecord(
   );
 
   if (error) throw new Error(`Erro ao salvar evolução: ${error.message}`);
+
+  // Toda evolução clínica salva deve aparecer automaticamente na conta do paciente vinculado.
+  const { error: shareError } = await supabase.from('patient_portal_shares').upsert(
+    {
+      patient_id: evolution.patientId,
+      professional_user_id: user.id,
+      record_type: 'evolution',
+      record_id: id,
+    },
+    { onConflict: 'patient_id,record_type,record_id', ignoreDuplicates: true }
+  );
+  if (shareError) throw new Error(`Evolução salva, mas não foi possível disponibilizá-la no portal do paciente: ${shareError.message}`);
+
   return normalized;
 }
 
@@ -755,6 +768,19 @@ export async function saveAppointment(
     .single();
 
   if (error || !data) throw new Error(`Erro ao salvar atendimento: ${error?.message}`);
+
+  // Mantém a agenda e o status (inclusive "realizado") sincronizados com o portal do paciente.
+  const { error: shareError } = await supabase.from('patient_portal_shares').upsert(
+    {
+      patient_id: appt.patientId,
+      professional_user_id: user.id,
+      record_type: 'appointment',
+      record_id: id,
+    },
+    { onConflict: 'patient_id,record_type,record_id', ignoreDuplicates: true }
+  );
+  if (shareError) throw new Error(`Atendimento salvo, mas não foi possível disponibilizá-lo no portal do paciente: ${shareError.message}`);
+
   return mapAppointmentFromDb(data as Record<string, unknown>);
 }
 
