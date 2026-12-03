@@ -71,9 +71,25 @@ export const PatientPortalWorkspace:React.FC<{patientId:string;patientName:strin
 
   useEffect(()=>{void load();},[load]);
 
+  // Atualiza evolução e agenda sem reiniciar o carregamento de todo o portal.
+  const refreshClinicalRecords=useCallback(async()=>{
+    if(!supabase||!patientId)return;
+    const [ev,ap]=await Promise.all([
+      supabase.from('evolutions').select('id,specialty_id,session_date,session_time,professional_name,data').eq('patient_id',patientId).order('session_date',{ascending:false}),
+      supabase.from('appointments').select('id,scheduled_date,scheduled_time,duration_minutes,attendance_mode,appointment_type,status,specialty_id').eq('patient_id',patientId).order('scheduled_date',{ascending:true}),
+    ]);
+    if(ev.error)throw ev.error;
+    if(ap.error)throw ap.error;
+    setEvolutions((ev.data||[]) as Evolution[]);
+    setAppointments((ap.data||[]) as Appointment[]);
+  },[patientId]);
+
   useEffect(()=>{
     if(!supabase||!patientId||!professionalId)return;
-    const channel=supabase.channel('patient-portal-messages-'+patientId)
+    const refresh=()=>{void refreshClinicalRecords().catch(e=>setError(e instanceof Error?e.message:'Não foi possível atualizar a evolução e a agenda.'));};
+    const channel=supabase.channel('patient-portal-live-'+patientId)
+      .on('postgres_changes',{event:'*',schema:'public',table:'evolutions',filter:'patient_id=eq.'+patientId},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'appointments',filter:'patient_id=eq.'+patientId},refresh)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'patient_portal_messages',filter:'patient_id=eq.'+patientId},payload=>{
         const incoming=payload.new as Message;
         if(incoming?.id&&incoming.sender_role&&incoming.body){
@@ -81,8 +97,16 @@ export const PatientPortalWorkspace:React.FC<{patientId:string;patientName:strin
         }
       })
       .subscribe();
-    return ()=>{void supabase.removeChannel(channel);};
-  },[patientId,professionalId]);
+    const onFocus=()=>refresh();
+    const onVisibility=()=>{if(document.visibilityState==='visible')refresh();};
+    window.addEventListener('focus',onFocus);
+    document.addEventListener('visibilitychange',onVisibility);
+    return ()=>{
+      void supabase.removeChannel(channel);
+      window.removeEventListener('focus',onFocus);
+      document.removeEventListener('visibilitychange',onVisibility);
+    };
+  },[patientId,professionalId,refreshClinicalRecords]);
 
   // Rola apenas a lista interna quando chega uma mensagem.
   // Evita scrollIntoView na página inteira, que pode tirar o foco do textarea
