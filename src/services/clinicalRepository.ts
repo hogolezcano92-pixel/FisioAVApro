@@ -885,6 +885,16 @@ export async function archiveClinicalPdf(
   const storagePath = `${user.id}/${params.patientId}/${params.documentType}/${Date.now()}_${safeFile}`;
 
   if (user.mode !== 'supabase' || !supabase) {
+    const duplicate = sessionMemoryStore.documents.find((d) =>
+      d.patientId === params.patientId &&
+      d.relatedRecordId === (params.relatedRecordId ?? null) &&
+      d.documentType === params.documentType &&
+      d.title === params.title &&
+      d.documentDate === (params.documentDate || now.split('T')[0]) &&
+      d.fileName === params.fileName
+    );
+    if (duplicate) return duplicate;
+
     const existingVersions = sessionMemoryStore.documents.filter(
       (d) => d.patientId === params.patientId && d.documentType === params.documentType
     );
@@ -920,6 +930,25 @@ export async function archiveClinicalPdf(
       documents: [record, ...sessionMemoryStore.documents],
     };
     return record;
+  }
+
+  // Evita gerar PDFs idênticos repetidos para o mesmo registro clínico.
+  // Mantém o documento existente e não cria novo objeto no Storage.
+  if (params.relatedRecordId) {
+    const { data: duplicate, error: duplicateError } = await supabase
+      .from('clinical_documents')
+      .select('*')
+      .eq('patient_id', params.patientId)
+      .eq('related_record_id', params.relatedRecordId)
+      .eq('document_type', params.documentType)
+      .eq('title', params.title)
+      .eq('document_date', params.documentDate || now.split('T')[0])
+      .eq('file_name', params.fileName)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (duplicateError) throw new Error(`Não foi possível verificar documentos existentes: ${duplicateError.message}`);
+    if (duplicate) return mapDocumentFromDb(duplicate as Record<string, unknown>);
   }
 
   // 1. Upload binário para o Storage privado.
