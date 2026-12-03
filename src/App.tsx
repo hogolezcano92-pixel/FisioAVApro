@@ -431,6 +431,28 @@ export default function App() {
     if (!authUser) return;
     try {
       const savedDoc = await archiveClinicalPdf(authUser, params);
+
+      // Se o atendimento/evolução já foi liberado ao paciente, libera também o PDF vinculado.
+      if (params.relatedRecordId && supabase) {
+        const [appointmentShare, evolutionShare, documentShare] = await Promise.all([
+          supabase.from('patient_portal_shares').select('record_id').eq('patient_id', params.patientId).eq('record_type', 'appointment').eq('record_id', params.relatedRecordId).maybeSingle(),
+          supabase.from('patient_portal_shares').select('record_id').eq('patient_id', params.patientId).eq('record_type', 'evolution').eq('record_id', params.relatedRecordId).maybeSingle(),
+          supabase.from('patient_portal_shares').select('record_id').eq('patient_id', params.patientId).eq('record_type', 'document').eq('record_id', savedDoc.id).maybeSingle(),
+        ]);
+        if (appointmentShare.error) throw appointmentShare.error;
+        if (evolutionShare.error) throw evolutionShare.error;
+        if (documentShare.error) throw documentShare.error;
+        if ((appointmentShare.data || evolutionShare.data) && !documentShare.data) {
+          const { error: shareError } = await supabase.from('patient_portal_shares').insert({
+            patient_id: params.patientId,
+            professional_user_id: authUser.id,
+            record_type: 'document',
+            record_id: savedDoc.id,
+          });
+          if (shareError) throw shareError;
+        }
+      }
+
       await refreshSnapshot(authUser);
       notify(
         'success',
