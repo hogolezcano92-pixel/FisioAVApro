@@ -881,6 +881,10 @@ export async function archiveClinicalPdf(
 
   const now = new Date().toISOString();
   const id = generateUuid();
+  const contentDigest = await crypto.subtle.digest('SHA-256', await params.blob.arrayBuffer());
+  const contentSha256 = Array.from(new Uint8Array(contentDigest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
   const safeFile = `${sanitizeFilePart(params.fileName.replace(/\.pdf$/i, ''), 'Documento')}.pdf`;
   const storagePath = `${user.id}/${params.patientId}/${params.documentType}/${Date.now()}_${safeFile}`;
 
@@ -889,9 +893,7 @@ export async function archiveClinicalPdf(
       d.patientId === params.patientId &&
       d.relatedRecordId === (params.relatedRecordId ?? null) &&
       d.documentType === params.documentType &&
-      d.title === params.title &&
-      d.documentDate === (params.documentDate || now.split('T')[0]) &&
-      d.fileName === params.fileName
+      (d as ClinicalDocumentRecord & { contentSha256?: string }).contentSha256 === contentSha256
     );
     if (duplicate) return duplicate;
 
@@ -932,20 +934,16 @@ export async function archiveClinicalPdf(
     return record;
   }
 
-  // Evita gerar PDFs idênticos repetidos para o mesmo registro clínico.
-  // Mantém o documento existente e não cria novo objeto no Storage.
+  // Pré-verificação rápida; a proteção definitiva contra concorrência é o índice único no PostgreSQL.
   if (params.relatedRecordId) {
     const { data: duplicate, error: duplicateError } = await supabase
       .from('clinical_documents')
       .select('*')
+      .eq('user_id', user.id)
       .eq('patient_id', params.patientId)
       .eq('related_record_id', params.relatedRecordId)
       .eq('document_type', params.documentType)
-      .eq('title', params.title)
-      .eq('document_date', params.documentDate || now.split('T')[0])
-      .eq('file_name', params.fileName)
-      .order('created_at', { ascending: false })
-      .limit(1)
+      .eq('content_sha256', contentSha256)
       .maybeSingle();
     if (duplicateError) throw new Error(`Não foi possível verificar documentos existentes: ${duplicateError.message}`);
     if (duplicate) return mapDocumentFromDb(duplicate as Record<string, unknown>);
@@ -1021,11 +1019,26 @@ export async function archiveClinicalPdf(
       file_name: params.fileName,
       file_size_bytes: params.blob.size,
       mime_type: 'application/pdf',
+      content_sha256: contentSha256,
     })
     .select('*')
     .single();
 
   if (dbError || !inserted) {
+    // Se outra chamada arquivou o mesmo conteúdo simultaneamente, retorna o registro vencedor.
+    if (dbError?.code === '23505' && params.relatedRecordId) {
+      await supabase.storage.from(CLINICAL_DOCUMENTS_BUCKET).remove([storagePath]);
+      const { data: duplicate, error: lookupError } = await supabase
+        .from('clinical_documents')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('patient_id', params.patientId)
+        .eq('related_record_id', params.relatedRecordId)
+        .eq('document_type', params.documentType)
+        .eq('content_sha256', contentSha256)
+        .maybeSingle();
+      if (!lookupError && duplicate) return mapDocumentFromDb(duplicate as Record<string, unknown>);
+    }
     // Rollback do arquivo no Storage para manter integridade transacional
     await supabase.storage.from(CLINICAL_DOCUMENTS_BUCKET).remove([storagePath]);
     throw new Error(`Falha ao registrar metadados do documento: ${dbError?.message || 'erro desconhecido'}`);
