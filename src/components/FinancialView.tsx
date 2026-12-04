@@ -4,14 +4,14 @@ import {
   Clock3, Plus, ReceiptText, Trash2, TrendingDown, TrendingUp,
   Wallet, X,
 } from 'lucide-react';
-import { AppointmentRecord, FinancialExpense, PatientRecord } from '../types/clinical';
+import { FinancialExpense, FinancialSessionEntry, PatientRecord } from '../types/clinical';
 import { formatDatePtBr } from '../utils/calculations';
 
 interface FinancialViewProps {
-  appointments: AppointmentRecord[];
+  sessionFinances: FinancialSessionEntry[];
   expenses: FinancialExpense[];
   patients: PatientRecord[];
-  onUpdateAppointment: (appointment: AppointmentRecord) => Promise<void>;
+  onSaveSessionFinance: (entry: Omit<FinancialSessionEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<void>;
   onSaveExpense: (expense: Omit<FinancialExpense, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<void>;
   onDeleteExpense: (id: string) => Promise<void>;
   onBack: () => void;
@@ -33,7 +33,7 @@ const PAYMENT_METHODS = [
 const EXPENSE_CATEGORIES = ['Materiais e equipamentos', 'Transporte', 'Aluguel e estrutura', 'Impostos e taxas', 'Marketing', 'Cursos e formação', 'Serviços', 'Outros'];
 
 export const FinancialView: React.FC<FinancialViewProps> = ({
-  appointments, expenses, patients, onUpdateAppointment, onSaveExpense, onDeleteExpense, onBack,
+  sessionFinances, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
 }) => {
   const [month, setMonth] = useState(today().slice(0, 7));
   const [expenseModal, setExpenseModal] = useState(false);
@@ -46,15 +46,14 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   });
   const patientNames = useMemo(() => new Map(patients.map((patient) => [patient.id, patient.fullName])), [patients]);
 
-  const monthAppointments = useMemo(
-    () => appointments.filter((appointment) =>
-      (appointment.paymentStatus === 'pago'
-        ? (appointment.paymentReceivedAt || appointment.scheduledDate)
-        : appointment.scheduledDate).startsWith(month) &&
-      appointment.status === 'realizado' &&
-      Number(appointment.sessionValue || 0) > 0
-    ),
-    [appointments, month]
+  const monthSessionFinances = useMemo(
+    () => sessionFinances.filter((entry) => {
+      const effectiveDate = entry.paymentStatus === 'pago'
+        ? (entry.paymentReceivedAt || entry.sessionDate)
+        : entry.sessionDate;
+      return effectiveDate.startsWith(month);
+    }),
+    [sessionFinances, month]
   );
   const monthExpenses = useMemo(
     () => expenses.filter((expense) =>
@@ -64,10 +63,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     ),
     [expenses, month]
   );
-  const received = monthAppointments.filter((item) => item.paymentStatus === 'pago')
-    .reduce((sum, item) => sum + Number(item.sessionValue || 0), 0);
-  const receivable = monthAppointments.filter((item) => item.paymentStatus !== 'pago')
-    .reduce((sum, item) => sum + Number(item.sessionValue || 0), 0);
+  const received = monthSessionFinances.filter((item) => item.paymentStatus === 'pago')
+    .reduce((sum, item) => sum + item.sessionValue, 0);
+  const receivable = monthSessionFinances.filter((item) => item.paymentStatus !== 'pago')
+    .reduce((sum, item) => sum + item.sessionValue, 0);
   const paidExpenses = monthExpenses.filter((item) => item.paymentStatus === 'pago')
     .reduce((sum, item) => sum + item.amount, 0);
   const pendingExpenses = monthExpenses.filter((item) => item.paymentStatus !== 'pago')
@@ -77,13 +76,14 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const maxBar = Math.max(received, paidExpenses, 1);
 
   const entries = [
-    ...monthAppointments.map((appointment) => ({
-      id: appointment.id, kind: 'income' as const,
-      date: appointment.paymentStatus === 'pago' ? (appointment.paymentReceivedAt || appointment.scheduledDate) : appointment.scheduledDate, title: patientNames.get(appointment.patientId) || 'Paciente',
-      subtitle: `Sessão de fisioterapia · ${appointment.scheduledTime || '--:--'}`,
-      amount: Number(appointment.sessionValue || 0),
-      status: appointment.paymentStatus || 'pendente',
-      appointment,
+    ...monthSessionFinances.map((entry) => ({
+      id: entry.id, kind: 'income' as const,
+      date: entry.paymentStatus === 'pago' ? (entry.paymentReceivedAt || entry.sessionDate) : entry.sessionDate,
+      title: patientNames.get(entry.patientId) || 'Paciente',
+      subtitle: `Sessão de fisioterapia · ${entry.sessionTime || '--:--'}`,
+      amount: entry.sessionValue,
+      status: entry.paymentStatus,
+      sessionEntry: entry,
     })),
     ...monthExpenses.map((expense) => ({
       id: expense.id, kind: 'expense' as const,
@@ -93,14 +93,11 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
 
-  const markAppointmentPaid = async (appointment: AppointmentRecord) => {
-    await onUpdateAppointment({
-      ...appointment, paymentStatus: 'pago',
-      paymentReceivedAt: appointment.paymentReceivedAt || today(),
-    });
+  const markSessionPaid = async (entry: FinancialSessionEntry) => {
+    await onSaveSessionFinance({ ...entry, paymentStatus: 'pago', paymentReceivedAt: entry.paymentReceivedAt || today() });
   };
-  const markAppointmentPending = async (appointment: AppointmentRecord) => {
-    await onUpdateAppointment({ ...appointment, paymentStatus: 'pendente', paymentReceivedAt: null });
+  const markSessionPending = async (entry: FinancialSessionEntry) => {
+    await onSaveSessionFinance({ ...entry, paymentStatus: 'pendente', paymentReceivedAt: null });
   };
   const submitExpense = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -194,7 +191,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
                 <div className="flex min-w-0 items-center gap-3"><div className={`rounded-xl p-2 ${entry.kind === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{entry.kind === 'income' ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{entry.title}</p><p className="text-xs text-slate-500">{entry.subtitle} · {formatDatePtBr(entry.date)}</p></div></div>
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   <div className="text-right"><p className={`text-sm font-bold tabular-nums ${entry.kind === 'income' ? 'text-emerald-700' : 'text-rose-700'}`}>{entry.kind === 'income' ? '+' : '−'} {money(entry.amount)}</p><span className={`text-[10px] font-semibold uppercase ${entry.status === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>{entry.status === 'pago' ? 'Pago' : 'Pendente'}</span></div>
-                  {entry.kind === 'income' ? <button type="button" onClick={() => entry.status === 'pago' ? void markAppointmentPending(entry.appointment) : void markAppointmentPaid(entry.appointment)} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${entry.status === 'pago' ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>{entry.status === 'pago' ? 'Reabrir' : 'Marcar recebido'}</button> : <button type="button" onClick={() => { if (window.confirm('Excluir esta despesa?')) void onDeleteExpense(entry.id); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label="Excluir despesa"><Trash2 className="h-4 w-4" /></button>}
+                  {entry.kind === 'income' ? <button type="button" onClick={() => entry.status === 'pago' ? void markSessionPending(entry.sessionEntry) : void markSessionPaid(entry.sessionEntry)} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${entry.status === 'pago' ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>{entry.status === 'pago' ? 'Reabrir' : 'Marcar recebido'}</button> : <button type="button" onClick={() => { if (window.confirm('Excluir esta despesa?')) void onDeleteExpense(entry.id); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label="Excluir despesa"><Trash2 className="h-4 w-4" /></button>}
                 </div>
               </div>)}
             </div>
