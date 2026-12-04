@@ -93,6 +93,7 @@ interface PatientRecordViewProps {
   onStartNewReassessment: (patient: PatientRecord, baseAssessment?: AssessmentRecord) => void;
   onOpenExistingReassessment: (reassessment: ReassessmentRecord) => void;
   onImportAssessment: (assessment: AssessmentRecord, file: File) => Promise<void>;
+  onImportClinicalDocument: (params: { patientId: string; documentType: ClinicalDocumentType; title: string; specialtyId: SpecialtyId; documentDate: string; blob: Blob; fileName: string }) => Promise<void>;
   onArchiveGeneratedPdf: (params: {
     patientId: string;
     relatedRecordId?: string | null;
@@ -185,6 +186,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
   onOpenExistingReassessment,
   onArchiveGeneratedPdf,
   onImportAssessment,
+  onImportClinicalDocument,
   onSaveTreatmentPlan,
   onSaveAppointment,
   onSaveSessionFinance,
@@ -198,6 +200,9 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importedPdf, setImportedPdf] = useState<File | null>(null);
   const [importedAssessment, setImportedAssessment] = useState<AssessmentRecord | null>(null);
+  const [importDocumentType, setImportDocumentType] = useState<ClinicalDocumentType>('avaliacao_inicial');
+  const [importSpecialtyId, setImportSpecialtyId] = useState<SpecialtyId>('ortopedia');
+  const [importDocumentDate, setImportDocumentDate] = useState(new Date().toISOString().slice(0, 10));
   const [importPdfError, setImportPdfError] = useState('');
   const [importPdfLoading, setImportPdfLoading] = useState(false);
   const [importPdfSaving, setImportPdfSaving] = useState(false);
@@ -670,8 +675,8 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
             <button
               type="button"
               onClick={() => { setImportModalOpen(true); setImportPdfError(''); }}
-              aria-label="Importar avaliação por PDF"
-              title="Importar avaliação por PDF"
+              aria-label="Importar documento por PDF"
+              title="Importar documento por PDF"
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#1D4ED8] bg-white px-4 py-2.5 text-xs font-semibold text-[#1D4ED8] hover:bg-blue-50 whitespace-nowrap"
             >
               <FileUp className="h-4 w-4" />
@@ -1001,7 +1006,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
           <section className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#0B1F3A]">Importar avaliação por PDF</h2>
+                <h2 className="font-display text-lg font-bold text-[#0B1F3A]">Importar documento PDF</h2>
                 <p className="mt-1 text-xs text-slate-500">Paciente selecionado: {patient.fullName}</p>
               </div>
               <button type="button" onClick={() => { setImportModalOpen(false); setImportedPdf(null); setImportedAssessment(null); }} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Fechar">
@@ -1013,6 +1018,31 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
               PDFs com texto e PDFs digitalizados (páginas em imagem) são aceitos. Quando necessário, o OCR em português é executado no navegador; o arquivo não é enviado para serviços externos. Na primeira utilização, é necessário baixar o mecanismo de OCR.
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="text-xs font-semibold text-slate-700">Tipo de documento
+                <select value={importDocumentType} onChange={(event) => { setImportDocumentType(event.target.value as ClinicalDocumentType); setImportedPdf(null); setImportedAssessment(null); setImportPdfError(''); }} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+                  <option value="avaliacao_inicial">Avaliação inicial</option>
+                  <option value="ficha_anamnese">Ficha de anamnese</option>
+                  <option value="relatorio_fisioterapeutico">Relatório fisioterapêutico</option>
+                  <option value="evolucao_clinica">Evolução clínica</option>
+                  <option value="reavaliacao_funcional">Reavaliação funcional</option>
+                  <option value="relatorio_comparativo">Relatório comparativo</option>
+                  <option value="plano_terapeutico">Plano terapêutico</option>
+                  <option value="prontuario_completo">Prontuário completo</option>
+                  <option value="relatorio_alta">Relatório de alta</option>
+                  <option value="encaminhamento">Encaminhamento</option>
+                  <option value="declaracao_outros">Declaração / Outros</option>
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Área da fisioterapia
+                <select value={importSpecialtyId} onChange={(event) => { setImportSpecialtyId(event.target.value as SpecialtyId); setImportedAssessment((prev) => prev ? ({ ...prev, specialtyId: event.target.value as SpecialtyId }) : prev); }} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+                  {SPECIALTIES.map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-slate-700 sm:col-span-2">Data do documento
+                <input type="date" value={importDocumentDate} onChange={(event) => { setImportDocumentDate(event.target.value); setImportedAssessment((prev) => prev ? ({ ...prev, identification: { ...prev.identification, evaluationDate: event.target.value } }) : prev); }} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+            </div>
             <input
               ref={importPdfInputRef}
               type="file"
@@ -1028,18 +1058,20 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                 setImportedAssessment(null);
                 setConfirmPatientMismatch(false);
                 try {
-                  const result = await parseAssessmentPdf(file, patient);
-                  if (patientAssessments.some((item) =>
-                    item.specialtyId === result.assessment.specialtyId &&
-                    item.identification.evaluationDate === result.assessment.identification.evaluationDate
-                  )) {
-                    throw new Error('Já existe uma avaliação desta especialidade registrada nesta data para este paciente. Confira a aba Avaliações antes de importar novamente.');
+                  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) throw new Error('Selecione um arquivo PDF válido.');
+                  if (file.size > 25 * 1024 * 1024) throw new Error('O PDF ultrapassa o limite de 25 MB.');
+                  if (importDocumentType === 'avaliacao_inicial') {
+                    const result = await parseAssessmentPdf(file, patient);
+                    const assessment = { ...result.assessment, specialtyId: importSpecialtyId, identification: { ...result.assessment.identification, evaluationDate: importDocumentDate } };
+                    if (patientAssessments.some((item) => item.specialtyId === importSpecialtyId && item.identification.evaluationDate === importDocumentDate)) {
+                      throw new Error('Já existe uma avaliação desta área registrada nesta data para este paciente. Confira a aba Avaliações antes de importar novamente.');
+                    }
+                    setImportedAssessment(assessment);
+                    if (result.mode !== 'dados_estruturados') setImportPdfError(result.mode === 'leitura_ocr' ? 'PDF digitalizado reconhecido por OCR. Confira nomes, datas, números e dados clínicos, pois o reconhecimento pode apresentar erros.' : 'Documento lido por extração textual. Confira os campos identificados antes de confirmar.');
+                  } else {
+                    setImportPdfError('PDF pronto para arquivamento. Este tipo de documento não será convertido em avaliação.');
                   }
                   setImportedPdf(file);
-                  setImportedAssessment(result.assessment);
-                  if (result.mode !== 'dados_estruturados') {
-                    setImportPdfError(result.mode === 'leitura_ocr' ? 'PDF digitalizado reconhecido por OCR. Confira nomes, datas, números e dados clínicos, pois o reconhecimento de imagens pode apresentar erros. O conteúdo que não foi classificado automaticamente ficará disponível para conferência.' : 'Documento lido por extração textual. Campos e tabelas que não puderam ser identificados permanecerão vazios; confira a ficha antes de confirmar.');
-                  }
                 } catch (error) {
                   setImportPdfError(error instanceof Error ? error.message : 'Não foi possível ler o PDF.');
                 } finally {
@@ -1047,79 +1079,85 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                 }
               }}
             />
-
-            {!importedAssessment && (
+            {!importedPdf && (
               <button type="button" onClick={() => importPdfInputRef.current?.click()} disabled={importPdfLoading} className="w-full rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-7 text-center text-sm font-semibold text-[#1D4ED8] hover:border-blue-400 hover:bg-blue-50 disabled:opacity-60">
                 <FileUp className="mx-auto mb-2 h-7 w-7" />
-                {importPdfLoading ? 'Lendo PDF...' : 'Selecionar avaliação em PDF'}
+                {importPdfLoading ? 'Lendo PDF...' : 'Selecionar arquivo PDF'}
                 <span className="mt-1 block text-[11px] font-normal text-slate-500">Arquivo PDF de até 25 MB</span>
               </button>
             )}
-
-            {importPdfError && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{importPdfError}</div>
-            )}
-
-            {importedAssessment && importedPdf && (
+            {importPdfError && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{importPdfError}</div>}
+            {importedPdf && (
               <div className="space-y-3">
                 <div className="rounded-lg border border-slate-200 p-3 text-xs">
                   <div className="font-semibold text-[#0B1F3A]">{importedPdf.name}</div>
-                  <div className="mt-1 text-slate-500">{SPECIALTIES_BY_ID[importedAssessment.specialtyId]?.name} · {formatDatePtBr(importedAssessment.identification.evaluationDate)} · {(importedPdf.size / 1024).toFixed(0)} KB</div>
+                  <div className="mt-1 text-slate-500">{SPECIALTIES_BY_ID[importSpecialtyId]?.name} · {importedPdf.size / 1024 >= 1024 ? (importedPdf.size / 1024 / 1024).toFixed(2) + ' MB' : (importedPdf.size / 1024).toFixed(0) + ' KB'}</div>
+                  <button type="button" onClick={() => { setImportedPdf(null); setImportedAssessment(null); }} className="mt-2 text-[11px] font-semibold text-blue-700">Escolher outro arquivo</button>
                 </div>
-                {importedAssessment.identification.fullName.trim().toLocaleLowerCase('pt-BR') !== patient.fullName.trim().toLocaleLowerCase('pt-BR') && (
-                  <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                    <input type="checkbox" checked={confirmPatientMismatch} onChange={(event) => setConfirmPatientMismatch(event.target.checked)} className="mt-0.5" />
-                    O nome encontrado no PDF é diferente do paciente selecionado. Confirmo que este documento pertence a {patient.fullName}.
-                  </label>
+                {importedAssessment && (
+                  <>
+                    {importedAssessment.identification.fullName.trim().toLocaleLowerCase('pt-BR') !== patient.fullName.trim().toLocaleLowerCase('pt-BR') && (
+                      <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                        <input type="checkbox" checked={confirmPatientMismatch} onChange={(event) => setConfirmPatientMismatch(event.target.checked)} className="mt-0.5" />
+                        O nome encontrado no PDF é diferente do paciente selecionado. Confirmo que este documento pertence a {patient.fullName}.
+                      </label>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label className="text-xs font-semibold text-slate-700">Nome no documento
+                        <input value={importedAssessment.identification.fullName} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, identification: { ...prev.identification, fullName: event.target.value } }) : prev)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                      </label>
+                      <label className="text-xs font-semibold text-slate-700">Data da avaliação
+                        <input type="date" value={importedAssessment.identification.evaluationDate} onChange={(event) => { setImportDocumentDate(event.target.value); setImportedAssessment((prev) => prev ? ({ ...prev, identification: { ...prev.identification, evaluationDate: event.target.value } }) : prev); }} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                      </label>
+                    </div>
+                    <label className="block text-xs font-semibold text-slate-700">Queixa principal
+                      <textarea value={importedAssessment.baseAnamnesis.chiefComplaint} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, baseAnamnesis: { ...prev.baseAnamnesis, chiefComplaint: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">História da doença atual
+                      <textarea value={importedAssessment.baseAnamnesis.hma} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, baseAnamnesis: { ...prev.baseAnamnesis, hma: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">Diagnóstico médico informado
+                      <textarea value={importedAssessment.baseAnamnesis.medicalDiagnosis} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, baseAnamnesis: { ...prev.baseAnamnesis, medicalDiagnosis: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">Diagnóstico cinético-funcional
+                      <textarea value={importedAssessment.synthesis.kineticFunctionalDiagnosis} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, synthesis: { ...prev.synthesis, kineticFunctionalDiagnosis: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">Achados clínicos relevantes
+                      <textarea value={importedAssessment.synthesis.clinicalFindings} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, synthesis: { ...prev.synthesis, clinicalFindings: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">Plano de tratamento e condutas
+                      <textarea value={importedAssessment.synthesis.treatmentPlan} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, synthesis: { ...prev.synthesis, treatmentPlan: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                    </label>
+                    <p className="text-[11px] leading-relaxed text-slate-500">A avaliação será vinculada ao paciente atual e o PDF original será arquivado. Revise os dados importados; nenhum dado clínico ausente será criado automaticamente.</p>
+                  </>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="text-xs font-semibold text-slate-700">Nome no documento
-                    <input value={importedAssessment.identification.fullName} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, identification: { ...prev.identification, fullName: event.target.value } }) : prev)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                  </label>
-                  <label className="text-xs font-semibold text-slate-700">Data da avaliação
-                    <input type="date" value={importedAssessment.identification.evaluationDate} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, identification: { ...prev.identification, evaluationDate: event.target.value } }) : prev)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                  </label>
-                </div>
-                <label className="block text-xs font-semibold text-slate-700">Queixa principal
-                  <textarea value={importedAssessment.baseAnamnesis.chiefComplaint} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, baseAnamnesis: { ...prev.baseAnamnesis, chiefComplaint: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                </label>
-                <label className="block text-xs font-semibold text-slate-700">História da doença atual
-                  <textarea value={importedAssessment.baseAnamnesis.hma} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, baseAnamnesis: { ...prev.baseAnamnesis, hma: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                </label>
-                <label className="block text-xs font-semibold text-slate-700">Diagnóstico médico informado
-                  <textarea value={importedAssessment.baseAnamnesis.medicalDiagnosis} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, baseAnamnesis: { ...prev.baseAnamnesis, medicalDiagnosis: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                </label>
-                <label className="block text-xs font-semibold text-slate-700">Diagnóstico cinético-funcional
-                  <textarea value={importedAssessment.synthesis.kineticFunctionalDiagnosis} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, synthesis: { ...prev.synthesis, kineticFunctionalDiagnosis: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                </label>
-                <label className="block text-xs font-semibold text-slate-700">Achados clínicos relevantes
-                  <textarea value={importedAssessment.synthesis.clinicalFindings} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, synthesis: { ...prev.synthesis, clinicalFindings: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                </label>
-                <label className="block text-xs font-semibold text-slate-700">Plano de tratamento e condutas
-                  <textarea value={importedAssessment.synthesis.treatmentPlan} onChange={(event) => setImportedAssessment((prev) => prev ? ({ ...prev, synthesis: { ...prev.synthesis, treatmentPlan: event.target.value } }) : prev)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                </label>
-                <p className="text-[11px] leading-relaxed text-slate-500">A avaliação será vinculada ao paciente atual e o PDF original será arquivado. Revise os dados importados; nenhum dado clínico ausente será criado automaticamente.</p>
               </div>
             )}
-
             <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
               <button type="button" onClick={() => { setImportModalOpen(false); setImportedPdf(null); setImportedAssessment(null); setImportPdfError(''); }} className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
-              {importedAssessment && importedPdf && (
+              {importedPdf && (
                 <button
                   type="button"
-                  disabled={importPdfSaving || (importedAssessment.identification.fullName.trim().toLocaleLowerCase('pt-BR') !== patient.fullName.trim().toLocaleLowerCase('pt-BR') && !confirmPatientMismatch)}
+                  disabled={importPdfSaving || Boolean(importedAssessment && importedAssessment.identification.fullName.trim().toLocaleLowerCase('pt-BR') !== patient.fullName.trim().toLocaleLowerCase('pt-BR') && !confirmPatientMismatch)}
                   onClick={async () => {
                     setImportPdfSaving(true);
                     try {
-                      await onImportAssessment({ ...importedAssessment, patientId: patient.id }, importedPdf);
-                      setImportModalOpen(false);
-                      setImportedPdf(null);
-                      setImportedAssessment(null);
+                      if (importDocumentType === 'avaliacao_inicial' && importedAssessment) {
+                        await onImportAssessment({ ...importedAssessment, patientId: patient.id, specialtyId: importSpecialtyId }, importedPdf);
+                      } else {
+                        const typeLabels: Record<ClinicalDocumentType, string> = {
+                          avaliacao_inicial: 'Avaliação inicial', ficha_anamnese: 'Ficha de anamnese',
+                          relatorio_fisioterapeutico: 'Relatório fisioterapêutico', evolucao_clinica: 'Evolução clínica',
+                          reavaliacao_funcional: 'Reavaliação funcional', relatorio_comparativo: 'Relatório comparativo',
+                          plano_terapeutico: 'Plano terapêutico', prontuario_completo: 'Prontuário completo',
+                          relatorio_alta: 'Relatório de alta', encaminhamento: 'Encaminhamento', declaracao_outros: 'Declaração / Outros',
+                        };
+                        await onImportClinicalDocument({ patientId: patient.id, documentType: importDocumentType, title: typeLabels[importDocumentType] + ' — ' + patient.fullName, specialtyId: importSpecialtyId, documentDate: importDocumentDate, blob: importedPdf, fileName: importedPdf.name });
+                      }
+                      setImportModalOpen(false); setImportedPdf(null); setImportedAssessment(null); setImportPdfError('');
                     } catch (error) {
-                      setImportPdfError(error instanceof Error ? error.message : 'Falha ao salvar a avaliação importada.');
-                    } finally {
-                      setImportPdfSaving(false);
-                    }
+                      setImportPdfError(error instanceof Error ? error.message : 'Falha ao salvar o documento importado.');
+                    } finally { setImportPdfSaving(false); }
                   }}
                   className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
                 >
