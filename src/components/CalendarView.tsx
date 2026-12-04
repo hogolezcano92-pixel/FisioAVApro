@@ -39,6 +39,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
   const [duration, setDuration] = useState(50);
   const [specialtyId, setSpecialtyId] = useState<SpecialtyId>('ortopedia');
   const [notes, setNotes] = useState('');
+  const [sessionValue, setSessionValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -82,7 +83,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
         });
         if (conflict) { setError('Este horário conflita com outro atendimento já agendado. Escolha outro horário.'); return; }
         await onSaveAppointment({ ...original, status: 'cancelado' });
-        await onSaveAppointment({ patientId: original.patientId, specialtyId: original.specialtyId, scheduledDate: rescheduleDate, scheduledTime: rescheduleTime, durationMinutes: original.durationMinutes, attendanceMode: original.attendanceMode, appointmentType: original.appointmentType, status: 'agendado', notes: original.notes });
+        await onSaveAppointment({ patientId: original.patientId, specialtyId: original.specialtyId, scheduledDate: rescheduleDate, scheduledTime: rescheduleTime, durationMinutes: original.durationMinutes, attendanceMode: original.attendanceMode, appointmentType: original.appointmentType, status: 'agendado', notes: original.notes, sessionValue: original.sessionValue ?? null });
         setSelectedDate(rescheduleDate);
         const newMonth = new Date(`${rescheduleDate}T12:00:00`);
         setMonth(new Date(newMonth.getFullYear(), newMonth.getMonth(), 1));
@@ -109,6 +110,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
     setDuration(50);
     setSpecialtyId('ortopedia');
     setNotes('');
+    setSessionValue('');
     setError('');
     setSuccessMessage('');
     setModalOpen(true);
@@ -158,6 +160,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
           appointmentType: 'sessao',
           status: 'agendado',
           notes: notes.trim(),
+          sessionValue: sessionValue.trim() ? Number(sessionValue.replace(',', '.')) : null,
         });
       }
       setSelectedDate(available[0]);
@@ -254,6 +257,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ patients, appointmen
         {repeat&&<div><div className="mb-2 text-xs font-semibold text-slate-600">Dias da semana</div><div className="flex flex-wrap gap-2">{weekdays.map(d=><button key={d.value} type="button" onClick={()=>toggleDay(d.value)} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${days.includes(d.value)?'border-blue-700 bg-blue-50 text-blue-800':'border-slate-200 text-slate-600'}`}>{d.label}</button>)}</div></div>}
         <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-slate-700">Horário<input required type="time" value={time} onChange={e=>setTime(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3"/></label><label className="text-sm font-medium text-slate-700">Duração<select value={duration} onChange={e=>setDuration(Number(e.target.value))} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3"><option value={30}>30 minutos</option><option value={40}>40 minutos</option><option value={50}>50 minutos</option><option value={60}>60 minutos</option><option value={90}>90 minutos</option></select></label></div>
         <label className="block text-sm font-medium text-slate-700">Especialidade<select value={specialtyId} onChange={e=>setSpecialtyId(e.target.value as SpecialtyId)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3">{SPECIALTIES.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="block text-sm font-medium text-slate-700">Valor da sessão (R$) <span className="font-normal text-slate-500">— opcional</span><input type="number" min="0" step="0.01" value={sessionValue} onChange={e=>setSessionValue(e.target.value)} placeholder="Ex.: 150,00" className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"/><span className="mt-1 block text-xs font-normal text-slate-500">Será lançado como A receber somente quando o atendimento for marcado como realizado.</span></label>
         <label className="block text-sm font-medium text-slate-700">Observações (opcional)<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 p-3"/></label>
         {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={()=>setModalOpen(false)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700">Cancelar</button><button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-blue-700 px-5 text-sm font-semibold text-white disabled:opacity-60">{saving?'Salvando agenda...':'Criar agendamentos'}</button></div>
