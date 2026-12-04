@@ -258,7 +258,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
               <div className="menu-motion-art relative flex h-[158px] min-h-[158px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 py-2 text-center" aria-hidden="true">
                 <div className="menu-motion-glow" />
-                <div className="menu-human-scene relative z-10 flex h-[116px] w-full max-w-[220px] shrink-0 items-center justify-center" aria-hidden="true">
+                <div className="menu-human-scene relative z-10 flex h-[108px] w-full max-w-[220px] shrink-0 items-center justify-center" aria-hidden="true">
                   <div className="menu-human-halo" />
                   <div className="menu-human-floor" />
                   <img
