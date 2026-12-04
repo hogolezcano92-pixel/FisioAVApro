@@ -141,8 +141,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setSpecialtiesExpanded((current) => !current)}
-                aria-expanded={specialtiesExpanded}
+                onClick={() => navigateAndClose({ type: 'assessment', specialtyId: route.type === 'assessment' ? route.specialtyId : 'ortopedia' })}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
                   route.type === 'assessment' ? 'bg-[#1D4ED8] text-white' : 'text-slate-200 hover:bg-white/10'
                 }`}
