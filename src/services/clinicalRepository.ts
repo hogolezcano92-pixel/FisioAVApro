@@ -100,6 +100,7 @@ function mapDocumentFromDb(row: Record<string, unknown>): ClinicalDocumentRecord
     fileName: String(row.file_name ?? 'documento.pdf'),
     fileSizeBytes: Number(row.file_size_bytes ?? 0),
     mimeType: String(row.mime_type ?? 'application/pdf'),
+    contentSha256: row.content_sha256 ? String(row.content_sha256) : undefined,
     createdAt: String(row.created_at ?? new Date().toISOString()),
     updatedAt: String(row.updated_at ?? new Date().toISOString()),
   };
@@ -893,7 +894,7 @@ export async function archiveClinicalPdf(
       d.patientId === params.patientId &&
       d.relatedRecordId === (params.relatedRecordId ?? null) &&
       d.documentType === params.documentType &&
-      (d as ClinicalDocumentRecord & { contentSha256?: string }).contentSha256 === contentSha256
+      d.contentSha256 === contentSha256
     );
     if (duplicate) return duplicate;
 
@@ -922,6 +923,7 @@ export async function archiveClinicalPdf(
       fileName: params.fileName,
       fileSizeBytes: params.blob.size,
       mimeType: 'application/pdf',
+      contentSha256,
       createdAt: now,
       updatedAt: now,
       localBlob: params.blob,
