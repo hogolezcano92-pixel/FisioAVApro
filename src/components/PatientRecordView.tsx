@@ -482,7 +482,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
       });
 
       const sessionAmount = Number(apptForm.sessionValue.replace(',', '.'));
-      if (apptForm.sessionValue.trim() && Number.isFinite(sessionAmount) && sessionAmount > 0) {
+      if (savedAppointment.status === 'realizado' && apptForm.sessionValue.trim() && Number.isFinite(sessionAmount) && sessionAmount > 0) {
         await onSaveSessionFinance({
           patientId: patient.id,
           appointmentId: savedAppointment.id,
@@ -2046,7 +2046,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
               </div>
               <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div><strong className="block text-sm text-emerald-900">Financeiro desta sessão</strong><span className="text-[11px] text-emerald-800">Opcional · o valor será lançado no painel financeiro quando o atendimento estiver realizado.</span></div>
+                  <div><strong className="block text-sm text-emerald-900">Financeiro desta sessão</strong><span className="text-[11px] text-emerald-800">Opcional · o lançamento financeiro é criado quando a situação do atendimento estiver como realizado.</span></div>
                   <span className="rounded-lg bg-white p-2 text-emerald-700"><Wallet className="h-4 w-4" /></span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
