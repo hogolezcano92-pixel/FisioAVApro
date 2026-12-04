@@ -475,13 +475,13 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
         ? [baseNotes, APPOINTMENT_EVOLUTION_MARKER.trim(), buildEvolutionSummaryForAppointment(linkedEvolution)]
             .filter(Boolean).join('\n\n')
         : apptForm.notes;
+      const sessionAmount = Number(apptForm.sessionValue.replace(',', '.'));
       const savedAppointment = await onSaveAppointment({
         ...apptForm,
         notes,
         patientId: patient.id,
+        sessionValue: apptForm.sessionValue.trim() && Number.isFinite(sessionAmount) && sessionAmount > 0 ? sessionAmount : null,
       });
-
-      const sessionAmount = Number(apptForm.sessionValue.replace(',', '.'));
       if (savedAppointment.status === 'realizado' && apptForm.sessionValue.trim() && Number.isFinite(sessionAmount) && sessionAmount > 0) {
         await onSaveSessionFinance({
           patientId: patient.id,
@@ -1707,9 +1707,11 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                                 attendanceMode: ap.attendanceMode,
                                 status: ap.status,
                                 notes: ap.notes,
-                                sessionValue: patientSessionFinance.get(ap.id)?.sessionValue != null
-                                  ? String(patientSessionFinance.get(ap.id)!.sessionValue)
-                                  : '',
+                                sessionValue: ap.sessionValue != null
+                                  ? String(ap.sessionValue)
+                                  : patientSessionFinance.get(ap.id)?.sessionValue != null
+                                    ? String(patientSessionFinance.get(ap.id)!.sessionValue)
+                                    : '',
                                 paymentStatus: patientSessionFinance.get(ap.id)?.paymentStatus ?? 'pendente',
                                 paymentMethod: patientSessionFinance.get(ap.id)?.paymentMethod ?? '',
                                 paymentReceivedAt: patientSessionFinance.get(ap.id)?.paymentReceivedAt ?? '',
