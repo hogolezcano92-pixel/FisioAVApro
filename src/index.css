@@ -78,3 +78,53 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+
+/* Ilustração 3D leve do rodapé do menu mobile */
+.menu-motion-art {
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(14, 116, 144, .22), transparent 58%),
+    linear-gradient(160deg, rgba(30, 64, 110, .2), rgba(8, 31, 58, .08));
+}
+.menu-motion-glow {
+  position: absolute;
+  width: 150px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(34, 211, 238, .13);
+  filter: blur(28px);
+  animation: menuGlow 6s ease-in-out infinite alternate;
+}
+.menu-motion-figure {
+  overflow: visible;
+  filter: drop-shadow(0 9px 12px rgba(3, 12, 28, .38));
+}
+.menu-motion-person {
+  transform-origin: 120px 85px;
+  animation: menuPersonFloat 4.8s ease-in-out infinite;
+}
+.menu-motion-orbit {
+  transform-origin: 122px 92px;
+  animation: menuOrbit 12s linear infinite;
+}
+.menu-motion-particle {
+  animation: menuParticle 3.8s ease-in-out infinite;
+}
+.menu-motion-particle-two { animation-delay: -1.2s; }
+.menu-motion-particle-three { animation-delay: -2.4s; }
+@keyframes menuPersonFloat {
+  0%, 100% { transform: translateY(1px) rotate(-1deg); }
+  50% { transform: translateY(-5px) rotate(1deg); }
+}
+@keyframes menuOrbit {
+  from { transform: rotate(-17deg); }
+  to { transform: rotate(343deg); }
+}
+@keyframes menuGlow {
+  from { opacity: .55; transform: scale(.9); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+@keyframes menuParticle {
+  0%, 100% { opacity: .35; transform: translateY(3px); }
+  50% { opacity: 1; transform: translateY(-5px); }
+}
