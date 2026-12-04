@@ -37,6 +37,7 @@ import {
   loadClinicalSnapshot,
   saveAppointment,
   saveFinancialExpense,
+  saveFinancialSessionEntry,
   savePatientExerciseLog,
   savePatientExercisePrescription,
   saveAssessmentRecord,
@@ -169,6 +170,7 @@ export default function App() {
     documents: [],
     treatmentPlans: [],
     appointments: [],
+    sessionFinances: [],
     expenses: [],
     exercisePrescriptions: [],
     exerciseLogs: [],
@@ -265,6 +267,7 @@ export default function App() {
       documents: [],
       treatmentPlans: [],
       appointments: [],
+      sessionFinances: [],
       expenses: [],
       exercisePrescriptions: [],
       exerciseLogs: [],
@@ -793,6 +796,7 @@ export default function App() {
               documents={snapshot.documents}
               treatmentPlans={snapshot.treatmentPlans}
               appointments={snapshot.appointments}
+              sessionFinances={snapshot.sessionFinances}
               exercisePrescriptions={snapshot.exercisePrescriptions.filter((x) => x.patientId === activePatientRecord.id)}
               exerciseLogs={snapshot.exerciseLogs.filter((x) => x.patientId === activePatientRecord.id)}
               onSaveExercisePrescription={async (value) => {
@@ -871,6 +875,11 @@ export default function App() {
                 await refreshSnapshot(authUser);
                 notify('success', 'Atendimento registrado no prontuário.');
                 return saved;
+              }}
+              onSaveSessionFinance={async (entry) => {
+                await saveFinancialSessionEntry(authUser, entry);
+                await refreshSnapshot(authUser);
+                notify('success', 'Valor da sessão lançado no financeiro.');
               }}
               onPreviewDocument={handlePreviewOrPrintDocument}
               onDownloadDocument={handleDownloadDocument}
@@ -980,13 +989,13 @@ export default function App() {
 
           {route.type === 'finance' && (
             <FinancialView
-              appointments={snapshot.appointments}
+              sessionFinances={snapshot.sessionFinances}
               expenses={snapshot.expenses}
               patients={snapshot.patients}
-              onUpdateAppointment={async (appointment) => {
-                const saved = await saveAppointment(authUser, appointment);
+              onSaveSessionFinance={async (entry) => {
+                await saveFinancialSessionEntry(authUser, entry);
                 await refreshSnapshot(authUser);
-                notify('success', saved.paymentStatus === 'pago' ? 'Recebimento atualizado.' : 'Pagamento reaberto como pendente.');
+                notify('success', entry.paymentStatus === 'pago' ? 'Recebimento atualizado.' : 'Pagamento reaberto como pendente.');
               }}
               onSaveExpense={async (expense) => {
                 await saveFinancialExpense(authUser, expense);
