@@ -463,7 +463,10 @@ export async function savePatient(
   return mapPatientFromDb(data as Record<string, unknown>);
 }
 
-export async function deletePatient(user: AuthSessionUser, patientId: string): Promise<void> {
+export async function deletePatient(
+  user: AuthSessionUser,
+  patientId: string
+): Promise<{ storageCleanupPending: boolean }> {
   if (user.mode !== 'supabase' || !supabase) {
     sessionMemoryStore = {
       patients: sessionMemoryStore.patients.filter((p) => p.id !== patientId),
@@ -473,28 +476,58 @@ export async function deletePatient(user: AuthSessionUser, patientId: string): P
       documents: sessionMemoryStore.documents.filter((d) => d.patientId !== patientId),
       treatmentPlans: sessionMemoryStore.treatmentPlans.filter((t) => t.patientId !== patientId),
       appointments: sessionMemoryStore.appointments.filter((ap) => ap.patientId !== patientId),
+      sessionFinances: sessionMemoryStore.sessionFinances.filter((entry) => entry.patientId !== patientId),
+      expenses: sessionMemoryStore.expenses,
       exercisePrescriptions: sessionMemoryStore.exercisePrescriptions.filter((x) => x.patientId !== patientId),
       exerciseLogs: sessionMemoryStore.exerciseLogs.filter((x) => x.patientId !== patientId),
     };
-    return;
+    return { storageCleanupPending: false };
   }
 
-  // Remove associated PDF objects from private Storage first
-  const { data: docs } = await supabase
+  // Capture private Storage locations before the database cascades delete document metadata.
+  const { data: docs, error: docsError } = await supabase
     .from('clinical_documents')
     .select('storage_bucket, storage_path')
-    .eq('patient_id', patientId);
-  if (docs && docs.length > 0) {
-    const paths = docs.map((d) => String(d.storage_path)).filter(Boolean);
-    if (paths.length > 0) {
-      await supabase.storage.from(CLINICAL_DOCUMENTS_BUCKET).remove(paths);
-    }
+    .eq('patient_id', patientId)
+    .eq('user_id', user.id);
+  if (docsError) {
+    throw new Error(`Não foi possível verificar os PDFs vinculados; paciente preservado: ${docsError.message}`);
   }
 
-  const { error } = await supabase.from('patients').delete().eq('id', patientId);
-  if (error) {
-    throw new Error(`Erro ao excluir paciente: ${error.message}`);
+  // Delete only a patient owned by the current professional. Database cascades remove
+  // dependent clinical records, portal access/shares, appointments and linked finances atomically.
+  const { data: deletedPatient, error: deleteError } = await supabase
+    .from('patients')
+    .delete()
+    .eq('id', patientId)
+    .eq('user_id', user.id)
+    .select('id')
+    .maybeSingle();
+
+  if (deleteError) {
+    throw new Error(`Erro ao excluir paciente: ${deleteError.message}`);
   }
+  if (!deletedPatient) {
+    throw new Error('Paciente não encontrado ou você não tem permissão para excluí-lo.');
+  }
+
+  // Storage cleanup happens after the database transaction so a Storage outage can never
+  // leave live document rows pointing to PDFs that were already deleted.
+  let storageCleanupPending = false;
+  const pathsByBucket = new Map<string, string[]>();
+  for (const doc of docs ?? []) {
+    const bucket = String(doc.storage_bucket || CLINICAL_DOCUMENTS_BUCKET);
+    const path = String(doc.storage_path || '');
+    if (!path) continue;
+    pathsByBucket.set(bucket, [...(pathsByBucket.get(bucket) ?? []), path]);
+  }
+
+  for (const [bucket, paths] of pathsByBucket) {
+    const { error: storageError } = await supabase.storage.from(bucket).remove(paths);
+    if (storageError) storageCleanupPending = true;
+  }
+
+  return { storageCleanupPending };
 }
 
 // ============================================================================
