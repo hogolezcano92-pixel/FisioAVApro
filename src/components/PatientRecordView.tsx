@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowLeft,
   Calendar,
+  Wallet,
   ClipboardCheck,
   Download,
   Eye,
@@ -242,6 +243,10 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
     attendanceMode: string;
     status: AppointmentStatus;
     notes: string;
+    sessionValue: string;
+    paymentStatus: 'pendente' | 'pago';
+    paymentMethod: string;
+    paymentReceivedAt: string;
   }>({
     appointmentType: 'sessao',
     specialtyId: 'ortopedia',
@@ -251,6 +256,10 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
     attendanceMode: 'Consultório / Clínica',
     status: 'realizado',
     notes: '',
+    sessionValue: '',
+    paymentStatus: 'pendente',
+    paymentMethod: '',
+    paymentReceivedAt: '',
   });
 
   // Standalone Clinical Document Modal
@@ -458,6 +467,10 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
         ...apptForm,
         notes,
         patientId: patient.id,
+        sessionValue: apptForm.sessionValue.trim() ? Number(apptForm.sessionValue.replace(',', '.')) : null,
+        paymentStatus: apptForm.paymentStatus,
+        paymentMethod: apptForm.paymentMethod || null,
+        paymentReceivedAt: apptForm.paymentReceivedAt || null,
       });
 
       if (shouldGenerateAppointmentPdf) {
@@ -1607,6 +1620,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                     <th className="px-4 py-3">Tipo</th>
                     <th className="px-4 py-3">Especialidade / Modalidade</th>
                     <th className="px-4 py-3">Situação</th>
+                    <th className="px-4 py-3">Valor</th>
                     <th className="px-4 py-3">Observações</th>
                     <th className="px-4 py-3 text-right">Ações</th>
                   </tr>
@@ -2007,6 +2021,32 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"
                   />
                 </div>
+              </div>
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div><strong className="block text-sm text-emerald-900">Financeiro desta sessão</strong><span className="text-[11px] text-emerald-800">Opcional · o valor será lançado no painel financeiro quando o atendimento estiver realizado.</span></div>
+                  <span className="rounded-lg bg-white p-2 text-emerald-700"><Wallet className="h-4 w-4" /></span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block font-semibold text-slate-700">Valor da sessão (R$)
+                    <input type="number" min="0" step="0.01" value={apptForm.sessionValue} onChange={(e) => setApptForm({ ...apptForm, sessionValue: e.target.value })} placeholder="Ex.: 150,00" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                  </label>
+                  <label className="block font-semibold text-slate-700">Situação do pagamento
+                    <select value={apptForm.paymentStatus} onChange={(e) => setApptForm({ ...apptForm, paymentStatus: e.target.value as 'pendente' | 'pago', paymentReceivedAt: e.target.value === 'pago' ? (apptForm.paymentReceivedAt || new Date().toISOString().slice(0, 10)) : '' })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                      <option value="pendente">Pendente</option><option value="pago">Recebido</option>
+                    </select>
+                  </label>
+                </div>
+                {apptForm.paymentStatus === 'pago' && <div className="grid grid-cols-2 gap-3">
+                  <label className="block font-semibold text-slate-700">Forma de pagamento
+                    <select value={apptForm.paymentMethod} onChange={(e) => setApptForm({ ...apptForm, paymentMethod: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                      <option value="">Selecione</option><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option><option value="transferencia">Transferência</option><option value="convenio">Convênio</option><option value="outro">Outro</option>
+                    </select>
+                  </label>
+                  <label className="block font-semibold text-slate-700">Data do recebimento
+                    <input type="date" value={apptForm.paymentReceivedAt} onChange={(e) => setApptForm({ ...apptForm, paymentReceivedAt: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+                  </label>
+                </div>}
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Observações</label>
