@@ -256,24 +256,42 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 <span>Encerrar Sessão</span>
               </button>
 
-              <div className="menu-motion-art relative flex h-[158px] min-h-[158px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 py-2 text-center" aria-hidden="true">
+              <div className="menu-motion-art menu-biomechanics relative flex h-[158px] min-h-[158px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 py-2 text-center" aria-hidden="true">
                 <div className="menu-motion-glow" />
-                <div className="menu-human-scene relative z-10 flex h-[108px] w-full max-w-[220px] shrink-0 items-center justify-center" aria-hidden="true">
+                <div className="menu-lab-grid" />
+                <div className="menu-lab-kicker">LABORATÓRIO DE MOVIMENTO</div>
+                <div className="menu-human-scene menu-lab-scene relative z-10 flex h-[108px] w-full max-w-[220px] shrink-0 items-center justify-center" aria-hidden="true">
                   <div className="menu-human-halo" />
                   <div className="menu-human-floor" />
+                  <div className="menu-lab-orbit menu-lab-orbit-one" />
+                  <div className="menu-lab-orbit menu-lab-orbit-two" />
+                  <div className="menu-lab-scan" />
+                  <svg className="menu-lab-skeleton" viewBox="0 0 180 340" fill="none" aria-hidden="true">
+                    <path d="M90 67 L90 174 M90 78 L66 119 M90 78 L114 119 M90 174 L72 238 L57 287 M90 174 L108 238 L123 287" />
+                    <path d="M54 77 L69 91 M126 77 L111 91" />
+                  </svg>
                   <img
                     src={HUMAN_ANATOMY_DATA_URI}
                     alt=""
                     className="menu-human-figure"
                     draggable={false}
                   />
+                  <span className="menu-joint menu-joint-neck" />
+                  <span className="menu-joint menu-joint-shoulder-left" />
+                  <span className="menu-joint menu-joint-shoulder-right" />
+                  <span className="menu-joint menu-joint-elbow-left" />
+                  <span className="menu-joint menu-joint-elbow-right" />
+                  <span className="menu-joint menu-joint-hip-left" />
+                  <span className="menu-joint menu-joint-hip-right" />
+                  <span className="menu-joint menu-joint-knee-left" />
+                  <span className="menu-joint menu-joint-knee-right" />
                   <span className="menu-human-particle menu-human-particle-a" />
                   <span className="menu-human-particle menu-human-particle-b" />
                   <span className="menu-human-particle menu-human-particle-c" />
                 </div>
                 <div className="relative z-10 mt-0 shrink-0 pb-1">
-                  <p className="text-[11px] leading-tight font-semibold tracking-wide text-cyan-100 whitespace-normal">Movimento que transforma vidas</p>
-                  <p className="mt-1 text-[9px] tracking-[0.18em] text-blue-200/60">FISIOAVAPRO</p>
+                  <p className="text-[11px] leading-tight font-semibold tracking-wide text-cyan-100 whitespace-normal">Cada movimento conta. Cada evolução transforma.</p>
+                  <p className="mt-1 text-[9px] tracking-[0.18em] text-blue-200/60">FISIOAVAPRO • BIOMECÂNICA</p>
                 </div>
               </div>
             </div>
