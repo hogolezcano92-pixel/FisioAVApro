@@ -961,6 +961,7 @@ export default function App() {
               assessment={assessments[route.specialtyId]}
               patients={snapshot.patients}
               initialStep={workspaceInitialStep}
+              onChangeSpecialty={(specialtyId) => openSpecialty(specialtyId, 'identificacao')}
               onChange={handleUpdateAssessment}
               onSaveToRecord={handleSaveAssessmentToRecord}
               onArchivePdf={async (asm, blob, filename) => {
