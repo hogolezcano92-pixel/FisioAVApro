@@ -183,6 +183,7 @@ function mapAppointmentFromDb(row: Record<string, unknown>): AppointmentRecord {
     appointmentType: (row.appointment_type as AppointmentRecord['appointmentType']) || 'sessao',
     status: (row.status as AppointmentRecord['status']) || 'realizado',
     notes: String(row.notes ?? ''),
+    sessionValue: row.session_value == null ? null : Number(row.session_value),
     createdAt: String(row.created_at ?? new Date().toISOString()),
     updatedAt: String(row.updated_at ?? new Date().toISOString()),
   };
@@ -806,6 +807,7 @@ export async function saveAppointment(
         appointment_type: appt.appointmentType || 'sessao',
         status: appt.status,
         notes: appt.notes.trim(),
+        session_value: appt.sessionValue ?? null,
       },
       { onConflict: 'id' }
     )
