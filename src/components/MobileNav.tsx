@@ -267,7 +267,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   <span className="menu-brand-particle menu-brand-particle-b" />
                   <span className="menu-brand-particle menu-brand-particle-c" />
                   <span className="menu-brand-particle menu-brand-particle-d" />
-                </div>          </svg>
+                </div>
                 <div className="relative z-10 mt-0 shrink-0 pb-1">
                   <p className="text-[11px] leading-tight font-semibold tracking-wide text-cyan-100 whitespace-normal">Movimento que transforma vidas</p>
                   <p className="mt-1 text-[9px] tracking-[0.18em] text-blue-200/60">FISIOAVAPRO</p>
