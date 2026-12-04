@@ -77,7 +77,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 flex w-[85vw] max-w-xs flex-col bg-[#0B1F3A] text-white h-full shadow-2xl">
+          <div className="relative z-10 flex w-[85vw] max-w-xs flex-col bg-[#0B1F3A] text-white h-[100dvh] max-h-[100dvh] shadow-2xl">
             <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
               <div>
                 <div className="font-display text-sm font-bold">{PROFESSIONAL_INFO.appName}</div>
@@ -242,7 +242,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             </div>
             )}
 
-            <div className="mt-auto flex flex-1 flex-col border-t border-white/10 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="mt-auto flex shrink-0 flex-col border-t border-white/10 px-3 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => {
@@ -255,9 +255,9 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 <span>Encerrar Sessão</span>
               </button>
 
-              <div className="menu-motion-art relative flex min-h-[190px] flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 pt-3 text-center" aria-hidden="true">
+              <div className="menu-motion-art relative flex h-[158px] min-h-[158px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 py-2 text-center" aria-hidden="true">
                 <div className="menu-motion-glow" />
-                <svg className="menu-motion-figure relative z-10 h-[142px] w-full max-w-[220px]" viewBox="0 0 240 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg className="menu-motion-figure relative z-10 h-[108px] w-full max-w-[190px] shrink-0" viewBox="0 0 240 170" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <defs>
                     <linearGradient id="motionBody" x1="75" y1="22" x2="170" y2="150" gradientUnits="userSpaceOnUse">
                       <stop stopColor="#E0F7FF" />
@@ -303,8 +303,8 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   <circle className="menu-motion-particle menu-motion-particle-two" cx="190" cy="49" r="2.5" fill="#60A5FA" />
                   <circle className="menu-motion-particle menu-motion-particle-three" cx="188" cy="128" r="2" fill="#A5F3FC" />
                 </svg>
-                <div className="relative z-10 -mt-1">
-                  <p className="text-[11px] font-semibold tracking-wide text-cyan-100">Movimento que transforma vidas</p>
+                <div className="relative z-10 mt-0 shrink-0 pb-1">
+                  <p className="text-[11px] leading-tight font-semibold tracking-wide text-cyan-100 whitespace-normal">Movimento que transforma vidas</p>
                   <p className="mt-1 text-[9px] tracking-[0.18em] text-blue-200/60">FISIOAVAPRO</p>
                 </div>
               </div>
