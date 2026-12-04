@@ -1,6 +1,7 @@
 import { CLINICAL_DOCUMENTS_BUCKET, isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   AppointmentRecord,
+  FinancialExpense,
   AssessmentRecord,
   AuthSessionUser,
   ClinicalDocumentRecord,
@@ -32,6 +33,7 @@ export interface ClinicalStoreSnapshot {
   documents: ClinicalDocumentRecord[];
   treatmentPlans: TreatmentPlanRecord[];
   appointments: AppointmentRecord[];
+  expenses: FinancialExpense[];
   exercisePrescriptions: PatientExercisePrescription[];
   exerciseLogs: PatientExerciseLog[];
 }
@@ -44,6 +46,7 @@ const emptySnapshot = (): ClinicalStoreSnapshot => ({
   documents: [],
   treatmentPlans: [],
   appointments: [],
+  expenses: [],
   exercisePrescriptions: [],
   exerciseLogs: [],
 });
@@ -177,6 +180,27 @@ function mapAppointmentFromDb(row: Record<string, unknown>): AppointmentRecord {
     appointmentType: (row.appointment_type as AppointmentRecord['appointmentType']) || 'sessao',
     status: (row.status as AppointmentRecord['status']) || 'realizado',
     notes: String(row.notes ?? ''),
+    sessionValue: row.session_value == null ? null : Number(row.session_value),
+    paymentStatus: (row.payment_status as AppointmentRecord['paymentStatus']) || 'pendente',
+    paymentMethod: row.payment_method ? String(row.payment_method) : null,
+    paymentReceivedAt: row.payment_received_at ? String(row.payment_received_at) : null,
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+    updatedAt: String(row.updated_at ?? new Date().toISOString()),
+  };
+}
+
+function mapFinancialExpenseFromDb(row: Record<string, unknown>): FinancialExpense {
+  return {
+    id: String(row.id),
+    userId: row.user_id ? String(row.user_id) : undefined,
+    description: String(row.description ?? ''),
+    category: String(row.category ?? 'outros'),
+    amount: Number(row.amount ?? 0),
+    dueDate: row.due_date ? String(row.due_date) : null,
+    paymentStatus: (row.payment_status as FinancialExpense['paymentStatus']) || 'pago',
+    paymentMethod: row.payment_method ? String(row.payment_method) : null,
+    paidAt: row.paid_at ? String(row.paid_at) : null,
+    notes: String(row.notes ?? ''),
     createdAt: String(row.created_at ?? new Date().toISOString()),
     updatedAt: String(row.updated_at ?? new Date().toISOString()),
   };
@@ -285,7 +309,7 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
     };
   }
 
-  const [pRes, aRes, eRes, rRes, dRes, tpRes, apRes, epRes, elRes] = await Promise.all([
+  const [pRes, aRes, eRes, rRes, dRes, tpRes, apRes, fxRes, epRes, elRes] = await Promise.all([
     supabase.from('patients').select('*').order('full_name', { ascending: true }),
     supabase.from('assessments').select('*').order('evaluation_date', { ascending: false }),
     supabase.from('evolutions').select('*').order('session_date', { ascending: false }),
@@ -293,12 +317,13 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
     supabase.from('clinical_documents').select('*').order('created_at', { ascending: false }),
     supabase.from('treatment_plans').select('*').order('start_date', { ascending: false }),
     supabase.from('appointments').select('*').order('scheduled_date', { ascending: false }),
+    supabase.from('financial_expenses').select('*').order('due_date', { ascending: false }),
     supabase.from('patient_exercise_prescriptions').select('*').order('created_at', { ascending: false }),
     supabase.from('patient_exercise_logs').select('*').order('performed_at', { ascending: false }),
   ]);
 
   const firstError =
-    pRes.error || aRes.error || eRes.error || rRes.error || dRes.error || tpRes.error || apRes.error || epRes.error || elRes.error;
+    pRes.error || aRes.error || eRes.error || rRes.error || dRes.error || tpRes.error || apRes.error || fxRes.error || epRes.error || elRes.error;
   if (firstError) {
     throw new Error(`Erro ao carregar prontuários: ${firstError.message}`);
   }
@@ -347,6 +372,7 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
     documents: (dRes.data ?? []).map((r) => mapDocumentFromDb(r as Record<string, unknown>)),
     treatmentPlans: (tpRes.data ?? []).map((r) => mapTreatmentPlanFromDb(r as Record<string, unknown>)),
     appointments: (apRes.data ?? []).map((r) => mapAppointmentFromDb(r as Record<string, unknown>)),
+    expenses: (fxRes.data ?? []).map((r) => mapFinancialExpenseFromDb(r as Record<string, unknown>)),
     exercisePrescriptions: (epRes.data ?? []).map((r) => convertDbExercisePrescription(r as Record<string, unknown>)),
     exerciseLogs: (elRes.data ?? []).map((r) => mapExerciseLogFromDb(r as Record<string, unknown>)),
   };
@@ -762,6 +788,10 @@ export async function saveAppointment(
         appointment_type: appt.appointmentType || 'sessao',
         status: appt.status,
         notes: appt.notes.trim(),
+        session_value: appt.sessionValue ?? null,
+        payment_status: appt.paymentStatus || 'pendente',
+        payment_method: appt.paymentMethod || null,
+        payment_received_at: appt.paymentReceivedAt || null,
       },
       { onConflict: 'id' }
     )
@@ -783,6 +813,50 @@ export async function saveAppointment(
   if (shareError) throw new Error(`Atendimento salvo, mas não foi possível disponibilizá-lo no portal do paciente: ${shareError.message}`);
 
   return mapAppointmentFromDb(data as Record<string, unknown>);
+}
+
+export async function saveFinancialExpense(
+  user: AuthSessionUser,
+  expense: Omit<FinancialExpense, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): Promise<FinancialExpense> {
+  if (!expense.description.trim()) throw new Error('Informe a descrição da despesa.');
+  if (!Number.isFinite(expense.amount) || expense.amount <= 0) throw new Error('Informe um valor válido para a despesa.');
+  const now = new Date().toISOString();
+  const id = expense.id || generateUuid();
+  if (user.mode !== 'supabase' || !supabase) {
+    const existing = sessionMemoryStore.expenses.find((item) => item.id === id);
+    const saved: FinancialExpense = { ...expense, id, userId: user.id, createdAt: existing?.createdAt ?? now, updatedAt: now };
+    sessionMemoryStore = {
+      ...sessionMemoryStore,
+      expenses: existing
+        ? sessionMemoryStore.expenses.map((item) => item.id === id ? saved : item)
+        : [saved, ...sessionMemoryStore.expenses],
+    };
+    return saved;
+  }
+  const { data, error } = await supabase.from('financial_expenses').upsert({
+    id,
+    user_id: user.id,
+    description: expense.description.trim(),
+    category: expense.category,
+    amount: expense.amount,
+    due_date: expense.dueDate || null,
+    payment_status: expense.paymentStatus,
+    payment_method: expense.paymentMethod || null,
+    paid_at: expense.paidAt || null,
+    notes: expense.notes || '',
+  }, { onConflict: 'id' }).select('*').single();
+  if (error || !data) throw new Error(`Erro ao salvar despesa: ${error?.message || 'registro não retornado'}`);
+  return mapFinancialExpenseFromDb(data as Record<string, unknown>);
+}
+
+export async function deleteFinancialExpense(user: AuthSessionUser, id: string): Promise<void> {
+  if (user.mode !== 'supabase' || !supabase) {
+    sessionMemoryStore = { ...sessionMemoryStore, expenses: sessionMemoryStore.expenses.filter((item) => item.id !== id) };
+    return;
+  }
+  const { error } = await supabase.from('financial_expenses').delete().eq('id', id).eq('user_id', user.id);
+  if (error) throw new Error(`Erro ao excluir despesa: ${error.message}`);
 }
 
 export async function deleteAppointment(user: AuthSessionUser, id: string): Promise<void> {
