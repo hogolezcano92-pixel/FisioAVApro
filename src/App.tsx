@@ -254,7 +254,7 @@ export default function App() {
 
   useEffect(() => {
     if (!showWelcome) return;
-    const timeout = window.setTimeout(() => setShowWelcome(false), 2100);
+    const timeout = window.setTimeout(() => setShowWelcome(false), 5000);
     return () => window.clearTimeout(timeout);
   }, [showWelcome]);
 
