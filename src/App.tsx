@@ -760,14 +760,14 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-900">
       {showWelcome && (
-        <div className="auth-welcome-overlay" role="status" aria-live="polite" aria-label="Bem-vindo ao Matrix Health">
+        <div className="auth-welcome-overlay" role="status" aria-live="polite" aria-label="Bem-vindo ao Fisio Health">
           <div className="auth-welcome-glow auth-welcome-glow-one" />
           <div className="auth-welcome-glow auth-welcome-glow-two" />
           <div className="auth-welcome-content">
             <div className="auth-welcome-orbit" aria-hidden="true">
               <span className="auth-welcome-orbit-dot" />
             </div>
-            <div className="auth-welcome-wordmark">MATRIX<span>HEALTH</span></div>
+            <div className="auth-welcome-wordmark">FISIO<span>HEALTH</span></div>
             <div className="auth-welcome-rule" />
             <p className="auth-welcome-tagline">A EVOLUÇÃO DA FISIOTERAPIA</p>
             <p className="auth-welcome-caption">Tecnologia • Saúde • Movimento</p>
