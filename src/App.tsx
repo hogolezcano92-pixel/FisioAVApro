@@ -52,7 +52,6 @@ import {
   AuthSessionUser,
   ClinicalDocumentRecord,
   ClinicalDocumentType,
-  FinancialExpense,
   DailyEvolutionRecord,
   PatientRecord,
   ReassessmentComparisonItem,
