@@ -242,7 +242,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             </div>
             )}
 
-            <div className="border-t border-white/10 p-3">
+            <div className="mt-auto flex flex-1 flex-col border-t border-white/10 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => {
@@ -254,6 +254,60 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 <LogOut className="h-4 w-4" />
                 <span>Encerrar Sessão</span>
               </button>
+
+              <div className="menu-motion-art relative flex min-h-[190px] flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 pt-3 text-center" aria-hidden="true">
+                <div className="menu-motion-glow" />
+                <svg className="menu-motion-figure relative z-10 h-[142px] w-full max-w-[220px]" viewBox="0 0 240 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="motionBody" x1="75" y1="22" x2="170" y2="150" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#E0F7FF" />
+                      <stop offset=".34" stopColor="#67D5F2" />
+                      <stop offset=".72" stopColor="#2589C9" />
+                      <stop offset="1" stopColor="#15518F" />
+                    </linearGradient>
+                    <linearGradient id="motionHighlight" x1="90" y1="30" x2="145" y2="112" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="white" stopOpacity=".95" />
+                      <stop offset="1" stopColor="#8BE7FF" stopOpacity="0" />
+                    </linearGradient>
+                    <linearGradient id="motionRing" x1="42" y1="70" x2="205" y2="120" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#67E8F9" stopOpacity="0" />
+                      <stop offset=".48" stopColor="#67E8F9" stopOpacity=".8" />
+                      <stop offset="1" stopColor="#60A5FA" stopOpacity="0" />
+                    </linearGradient>
+                    <radialGradient id="motionHead" cx="0" cy="0" r="1" gradientTransform="matrix(15 20 -18 13 111 17)" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="white" />
+                      <stop offset=".42" stopColor="#A5ECFF" />
+                      <stop offset="1" stopColor="#2589C9" />
+                    </radialGradient>
+                    <filter id="motionShadow" x="48" y="2" width="150" height="168" colorInterpolationFilters="sRGB" filterUnits="userSpaceOnUse">
+                      <feGaussianBlur stdDeviation="5" />
+                    </filter>
+                  </defs>
+                  <ellipse cx="122" cy="151" rx="53" ry="8" fill="#38BDF8" opacity=".2" filter="url(#motionShadow)" />
+                  <ellipse className="menu-motion-orbit" cx="122" cy="92" rx="79" ry="28" stroke="url(#motionRing)" strokeWidth="1.5" transform="rotate(-17 122 92)" />
+                  <ellipse cx="122" cy="92" rx="63" ry="20" stroke="#BAF4FF" strokeOpacity=".18" transform="rotate(22 122 92)" />
+                  <g className="menu-motion-person">
+                    <circle cx="116" cy="19" r="13" fill="url(#motionHead)" />
+                    <path d="M105 38C111 34 123 34 130 40L140 72L128 83L123 111L101 111L100 82L87 70L96 45C98 42 101 40 105 38Z" fill="url(#motionBody)" />
+                    <path d="M105 40C110 37 117 37 122 40L130 70L119 83L115 108L103 108L106 81L96 68L100 48C101 44 102 42 105 40Z" fill="url(#motionHighlight)" opacity=".55" />
+                    <path d="M96 47C85 54 76 65 69 78" stroke="url(#motionBody)" strokeWidth="11" strokeLinecap="round" />
+                    <path d="M132 47C145 52 153 62 162 72" stroke="url(#motionBody)" strokeWidth="11" strokeLinecap="round" />
+                    <path d="M69 78L58 93" stroke="#55BFEA" strokeWidth="9" strokeLinecap="round" />
+                    <path d="M162 72L177 83" stroke="#55BFEA" strokeWidth="9" strokeLinecap="round" />
+                    <path d="M105 108C100 122 91 133 83 144" stroke="url(#motionBody)" strokeWidth="13" strokeLinecap="round" />
+                    <path d="M123 108C132 119 141 130 151 140" stroke="url(#motionBody)" strokeWidth="13" strokeLinecap="round" />
+                    <path d="M83 144L72 151M151 140L164 148" stroke="#65D5F2" strokeWidth="9" strokeLinecap="round" />
+                    <path d="M107 44C111 42 116 42 120 44" stroke="white" strokeOpacity=".8" strokeWidth="2" strokeLinecap="round" />
+                  </g>
+                  <circle className="menu-motion-particle menu-motion-particle-one" cx="48" cy="44" r="3" fill="#A5F3FC" />
+                  <circle className="menu-motion-particle menu-motion-particle-two" cx="190" cy="49" r="2.5" fill="#60A5FA" />
+                  <circle className="menu-motion-particle menu-motion-particle-three" cx="188" cy="128" r="2" fill="#A5F3FC" />
+                </svg>
+                <div className="relative z-10 -mt-1">
+                  <p className="text-[11px] font-semibold tracking-wide text-cyan-100">Movimento que transforma vidas</p>
+                  <p className="mt-1 text-[9px] tracking-[0.18em] text-blue-200/60">FISIOAVAPRO</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
