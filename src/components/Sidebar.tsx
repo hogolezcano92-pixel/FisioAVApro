@@ -55,6 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSignOut,
 }) => {
   const [sidebarSearch, setSidebarSearch] = useState('');
+  const [specialtiesExpanded, setSpecialtiesExpanded] = useState(false);
 
   const filteredSpecs = SPECIALTIES.filter((s) =>
     `${s.code} ${s.name} ${s.category}`.toLowerCase().includes(sidebarSearch.toLowerCase())
@@ -132,12 +133,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <button
           type="button"
-          onClick={() =>
-            onNavigate({
-              type: 'assessment',
-              specialtyId: route.type === 'assessment' ? route.specialtyId : 'ortopedia',
-            })
-          }
+          onClick={() => setSpecialtiesExpanded((current) => !current)}
+          aria-expanded={specialtiesExpanded}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
             route.type === 'assessment'
               ? 'bg-[#1D4ED8] text-white'
@@ -228,6 +225,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </nav>
 
+      {specialtiesExpanded && (
       <div className="px-4 pt-3 pb-2">
         <div className="flex items-center justify-between text-xs font-semibold text-slate-300 mb-2">
           <span>22 Especialidades</span>
@@ -271,6 +269,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </div>
+
+      )}
 
       <div className="border-t border-white/10 px-3 py-2.5">
         <button
