@@ -531,6 +531,7 @@ export interface ClinicalDocumentRecord {
   fileName: string;
   fileSizeBytes: number;
   mimeType: string;
+  contentSha256?: string;
   createdAt: string;
   updatedAt: string;
   // Session-only binary reference when running without external Storage backend
