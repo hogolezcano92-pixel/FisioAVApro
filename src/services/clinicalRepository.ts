@@ -947,10 +947,15 @@ export async function deleteAppointment(user: AuthSessionUser, id: string): Prom
     sessionMemoryStore = {
       ...sessionMemoryStore,
       appointments: sessionMemoryStore.appointments.filter((a) => a.id !== id),
+      sessionFinances: sessionMemoryStore.sessionFinances.filter((entry) => entry.appointmentId !== id),
     };
     return;
   }
-  const { error } = await supabase.from('appointments').delete().eq('id', id);
+  const { error } = await supabase
+    .from('appointments')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', user.id);
   if (error) throw new Error(`Erro ao excluir atendimento: ${error.message}`);
 }
 
