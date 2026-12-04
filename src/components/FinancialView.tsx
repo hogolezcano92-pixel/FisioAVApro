@@ -1,0 +1,221 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2,
+  Clock3, CreditCard, Plus, ReceiptText, Trash2, TrendingDown, TrendingUp,
+  Wallet, X,
+} from 'lucide-react';
+import { AppointmentRecord, FinancialExpense, PatientRecord } from '../types/clinical';
+import { formatDatePtBr } from '../utils/calculations';
+
+interface FinancialViewProps {
+  appointments: AppointmentRecord[];
+  expenses: FinancialExpense[];
+  patients: PatientRecord[];
+  onUpdateAppointment: (appointment: AppointmentRecord) => Promise<void>;
+  onSaveExpense: (expense: Omit<FinancialExpense, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<void>;
+  onDeleteExpense: (id: string) => Promise<void>;
+  onBack: () => void;
+}
+
+const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const today = () => {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+const PAYMENT_METHODS = [
+  { value: 'pix', label: 'Pix' },
+  { value: 'dinheiro', label: 'Dinheiro' },
+  { value: 'cartao', label: 'Cartão' },
+  { value: 'transferencia', label: 'Transferência' },
+  { value: 'convenio', label: 'Convênio' },
+  { value: 'outro', label: 'Outro' },
+];
+const EXPENSE_CATEGORIES = ['Materiais e equipamentos', 'Transporte', 'Aluguel e estrutura', 'Impostos e taxas', 'Marketing', 'Cursos e formação', 'Serviços', 'Outros'];
+
+export const FinancialView: React.FC<FinancialViewProps> = ({
+  appointments, expenses, patients, onUpdateAppointment, onSaveExpense, onDeleteExpense, onBack,
+}) => {
+  const [month, setMonth] = useState(today().slice(0, 7));
+  const [expenseModal, setExpenseModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [expenseForm, setExpenseForm] = useState({
+    description: '', category: 'Outros', amount: '', dueDate: today(),
+    paymentStatus: 'pago' as 'pago' | 'pendente', paymentMethod: 'pix',
+    paidAt: today(), notes: '',
+  });
+  const patientNames = useMemo(() => new Map(patients.map((patient) => [patient.id, patient.fullName])), [patients]);
+
+  const monthAppointments = useMemo(
+    () => appointments.filter((appointment) =>
+      appointment.scheduledDate.startsWith(month) &&
+      appointment.status === 'realizado' &&
+      Number(appointment.sessionValue || 0) > 0
+    ),
+    [appointments, month]
+  );
+  const monthExpenses = useMemo(
+    () => expenses.filter((expense) => (expense.dueDate || expense.createdAt.slice(0, 10)).startsWith(month)),
+    [expenses, month]
+  );
+  const received = monthAppointments.filter((item) => item.paymentStatus === 'pago')
+    .reduce((sum, item) => sum + Number(item.sessionValue || 0), 0);
+  const receivable = monthAppointments.filter((item) => item.paymentStatus !== 'pago')
+    .reduce((sum, item) => sum + Number(item.sessionValue || 0), 0);
+  const paidExpenses = monthExpenses.filter((item) => item.paymentStatus === 'pago')
+    .reduce((sum, item) => sum + item.amount, 0);
+  const pendingExpenses = monthExpenses.filter((item) => item.paymentStatus !== 'pago')
+    .reduce((sum, item) => sum + item.amount, 0);
+  const balance = received - paidExpenses;
+  const totalIncome = received + receivable;
+  const maxBar = Math.max(received, paidExpenses, 1);
+
+  const entries = [
+    ...monthAppointments.map((appointment) => ({
+      id: appointment.id, kind: 'income' as const,
+      date: appointment.scheduledDate, title: patientNames.get(appointment.patientId) || 'Paciente',
+      subtitle: `Sessão de fisioterapia · ${appointment.scheduledTime || '--:--'}`,
+      amount: Number(appointment.sessionValue || 0),
+      status: appointment.paymentStatus || 'pendente',
+      appointment,
+    })),
+    ...monthExpenses.map((expense) => ({
+      id: expense.id, kind: 'expense' as const,
+      date: expense.dueDate || expense.createdAt.slice(0, 10), title: expense.description,
+      subtitle: expense.category, amount: expense.amount, status: expense.paymentStatus,
+      expense,
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
+  const markAppointmentPaid = async (appointment: AppointmentRecord) => {
+    await onUpdateAppointment({
+      ...appointment, paymentStatus: 'pago',
+      paymentReceivedAt: appointment.paymentReceivedAt || today(),
+    });
+  };
+  const markAppointmentPending = async (appointment: AppointmentRecord) => {
+    await onUpdateAppointment({ ...appointment, paymentStatus: 'pendente', paymentReceivedAt: null });
+  };
+  const submitExpense = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    const amount = Number(expenseForm.amount.replace(',', '.'));
+    if (!expenseForm.description.trim() || !Number.isFinite(amount) || amount <= 0) {
+      setError('Informe uma descrição e um valor válido.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSaveExpense({
+        description: expenseForm.description.trim(), category: expenseForm.category,
+        amount, dueDate: expenseForm.dueDate || null,
+        paymentStatus: expenseForm.paymentStatus,
+        paymentMethod: expenseForm.paymentStatus === 'pago' ? expenseForm.paymentMethod : null,
+        paidAt: expenseForm.paymentStatus === 'pago' ? expenseForm.paidAt : null,
+        notes: expenseForm.notes,
+      });
+      setExpenseModal(false);
+      setExpenseForm({ description: '', category: 'Outros', amount: '', dueDate: today(), paymentStatus: 'pago', paymentMethod: 'pix', paidAt: today(), notes: '' });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível salvar a despesa.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-[1240px] space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1F3A] via-[#123B68] to-[#1D4ED8] p-5 text-white shadow-lg sm:p-7">
+        <button type="button" onClick={onBack} className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-blue-100 hover:text-white">
+          <ArrowLeft className="h-4 w-4" /> Painel inicial
+        </button>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-blue-100"><Wallet className="h-5 w-5" /><span className="text-xs font-semibold uppercase tracking-[0.18em]">Gestão financeira</span></div>
+            <h1 className="text-2xl font-bold sm:text-3xl">Financeiro</h1>
+            <p className="mt-1 max-w-xl text-sm text-blue-100">Acompanhe seus atendimentos, recebimentos, despesas e resultado mensal.</p>
+          </div>
+          <label className="block text-xs font-semibold text-blue-100">Período
+            <input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="mt-1 block min-h-11 rounded-xl border border-white/20 bg-white/10 px-3 text-sm text-white [color-scheme:dark]" />
+          </label>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
+          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Recebido no mês</span><span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><TrendingUp className="h-5 w-5" /></span></div>
+          <div className="mt-3 text-2xl font-bold tabular-nums text-emerald-800">{money(received)}</div>
+          <p className="mt-1 text-xs text-slate-500">Pagamentos confirmados</p>
+        </article>
+        <article className="rounded-2xl border border-amber-100 bg-gradient-to-br from-white to-amber-50 p-4 shadow-sm">
+          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">A receber</span><span className="rounded-xl bg-amber-100 p-2 text-amber-700"><Clock3 className="h-5 w-5" /></span></div>
+          <div className="mt-3 text-2xl font-bold tabular-nums text-amber-800">{money(receivable)}</div>
+          <p className="mt-1 text-xs text-slate-500">Sessões realizadas e pendentes</p>
+        </article>
+        <article className="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50 p-4 shadow-sm">
+          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Despesas pagas</span><span className="rounded-xl bg-rose-100 p-2 text-rose-700"><TrendingDown className="h-5 w-5" /></span></div>
+          <div className="mt-3 text-2xl font-bold tabular-nums text-rose-800">{money(paidExpenses)}</div>
+          <p className="mt-1 text-xs text-slate-500">{money(pendingExpenses)} ainda pendentes</p>
+        </article>
+        <article className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 p-4 shadow-sm">
+          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Saldo do mês</span><span className="rounded-xl bg-blue-100 p-2 text-blue-700"><Wallet className="h-5 w-5" /></span></div>
+          <div className={`mt-3 text-2xl font-bold tabular-nums ${balance >= 0 ? 'text-blue-900' : 'text-rose-700'}`}>{money(balance)}</div>
+          <p className="mt-1 text-xs text-slate-500">Recebido menos despesas pagas</p>
+        </article>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center gap-2"><div className="rounded-xl bg-blue-50 p-2 text-blue-700"><ReceiptText className="h-5 w-5" /></div><div><h2 className="font-bold text-[#0B1F3A]">Resumo do período</h2><p className="text-xs text-slate-500">Visão rápida do movimento</p></div></div>
+          <div className="space-y-4">
+            <div><div className="mb-1 flex justify-between text-xs"><span className="font-medium text-slate-600">Receita prevista</span><strong>{money(totalIncome)}</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, (totalIncome / Math.max(totalIncome, totalIncome + pendingExpenses, 1)) * 100)}%` }} /></div></div>
+            <div><div className="mb-1 flex justify-between text-xs"><span className="font-medium text-slate-600">Recebimentos confirmados</span><strong className="text-emerald-700">{money(received)}</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, (received / Math.max(totalIncome, 1)) * 100)}%` }} /></div></div>
+            <div><div className="mb-1 flex justify-between text-xs"><span className="font-medium text-slate-600">Despesas pagas</span><strong className="text-rose-700">{money(paidExpenses)}</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-rose-400" style={{ width: `${Math.min(100, (paidExpenses / maxBar) * 100)}%` }} /></div></div>
+          </div>
+          <div className="mt-5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+            <div className="flex items-center justify-between"><span>Resultado após despesas pagas</span><strong className={balance >= 0 ? 'text-emerald-700' : 'text-rose-700'}>{money(balance)}</strong></div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div><h2 className="font-bold text-[#0B1F3A]">Lançamentos do período</h2><p className="text-xs text-slate-500">Receitas vinculadas aos atendimentos e despesas avulsas.</p></div>
+            <button type="button" onClick={() => { setError(''); setExpenseModal(true); }} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-900"><Plus className="h-4 w-4" /> Nova despesa</button>
+          </div>
+          {entries.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center"><CalendarDays className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-600">Nenhum lançamento neste período</p><p className="mt-1 text-xs text-slate-500">Registre o valor nos atendimentos ou adicione uma despesa.</p></div> : (
+            <div className="mt-4 space-y-2">
+              {entries.map((entry) => <div key={`${entry.kind}-${entry.id}`} className="flex flex-col gap-2 rounded-xl border border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3"><div className={`rounded-xl p-2 ${entry.kind === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{entry.kind === 'income' ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{entry.title}</p><p className="text-xs text-slate-500">{entry.subtitle} · {formatDatePtBr(entry.date)}</p></div></div>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                  <div className="text-right"><p className={`text-sm font-bold tabular-nums ${entry.kind === 'income' ? 'text-emerald-700' : 'text-rose-700'}`}>{entry.kind === 'income' ? '+' : '−'} {money(entry.amount)}</p><span className={`text-[10px] font-semibold uppercase ${entry.status === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>{entry.status === 'pago' ? 'Pago' : 'Pendente'}</span></div>
+                  {entry.kind === 'income' ? <button type="button" onClick={() => entry.status === 'pago' ? void markAppointmentPending(entry.appointment) : void markAppointmentPaid(entry.appointment)} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${entry.status === 'pago' ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>{entry.status === 'pago' ? 'Reabrir' : 'Marcar recebido'}</button> : <button type="button" onClick={() => { if (window.confirm('Excluir esta despesa?')) void onDeleteExpense(entry.id); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label="Excluir despesa"><Trash2 className="h-4 w-4" /></button>}
+                </div>
+              </div>)}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs text-blue-900">
+        <div className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><p><strong>Controle separado do prontuário:</strong> os valores financeiros ficam visíveis somente na área profissional. O valor da sessão não é compartilhado no portal do paciente nem incluído automaticamente no PDF clínico.</p></div>
+      </section>
+
+      {expenseModal && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4">
+        <form onSubmit={submitExpense} className="max-h-[92vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="flex items-center justify-between"><div><h2 className="text-lg font-bold text-[#0B1F3A]">Nova despesa</h2><p className="text-xs text-slate-500">Registre um custo da sua atividade profissional.</p></div><button type="button" onClick={() => setExpenseModal(false)} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Fechar"><X className="h-5 w-5" /></button></div>
+          <label className="block text-xs font-semibold text-slate-700">Descrição<input required value={expenseForm.description} onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })} placeholder="Ex.: Faixas elásticas" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" /></label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-xs font-semibold text-slate-700">Valor (R$)<input required inputMode="decimal" value={expenseForm.amount} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} placeholder="0,00" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" /></label>
+            <label className="text-xs font-semibold text-slate-700">Categoria<select value={expenseForm.category} onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2 text-sm">{EXPENSE_CATEGORIES.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label className="text-xs font-semibold text-slate-700">Data<input type="date" value={expenseForm.dueDate} onChange={(e) => setExpenseForm({ ...expenseForm, dueDate: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" /></label>
+            <label className="text-xs font-semibold text-slate-700">Situação<select value={expenseForm.paymentStatus} onChange={(e) => setExpenseForm({ ...expenseForm, paymentStatus: e.target.value as 'pago' | 'pendente' })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"><option value="pago">Pago</option><option value="pendente">Pendente</option></select></label>
+          </div>
+          {expenseForm.paymentStatus === 'pago' && <div className="grid grid-cols-2 gap-3"><label className="text-xs font-semibold text-slate-700">Forma de pagamento<select value={expenseForm.paymentMethod} onChange={(e) => setExpenseForm({ ...expenseForm, paymentMethod: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">{PAYMENT_METHODS.map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}</select></label><label className="text-xs font-semibold text-slate-700">Data do pagamento<input type="date" value={expenseForm.paidAt} onChange={(e) => setExpenseForm({ ...expenseForm, paidAt: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" /></label></div>}
+          <label className="block text-xs font-semibold text-slate-700">Observações (opcional)<textarea rows={2} value={expenseForm.notes} onChange={(e) => setExpenseForm({ ...expenseForm, notes: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 p-3 text-sm" /></label>
+          {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3"><button type="button" onClick={() => setExpenseModal(false)} className="min-h-10 rounded-lg border border-slate-300 px-4 text-xs font-semibold text-slate-700">Cancelar</button><button type="submit" disabled={saving} className="min-h-10 rounded-lg bg-blue-700 px-5 text-xs font-semibold text-white disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar despesa'}</button></div>
+        </form>
+      </div>}
+    </div>
+  );
+};
