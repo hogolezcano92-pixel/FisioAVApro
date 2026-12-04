@@ -265,6 +265,7 @@ export default function App() {
       documents: [],
       treatmentPlans: [],
       appointments: [],
+      expenses: [],
       exercisePrescriptions: [],
       exerciseLogs: [],
     });
