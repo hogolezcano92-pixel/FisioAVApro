@@ -12,7 +12,7 @@ import {
 } from '../types/clinical';
 
 export const PROFESSIONAL_INFO = {
-  appName: 'FISIO ASSESSMENT PRO',
+  appName: 'MATRIX HEALTH',
   therapistName: 'Hugo Armando Lezcano Gonzalez',
   crefito: 'CREFITO-3 461983-F',
   website: 'https://lezcanofisioterapia.com.br',
