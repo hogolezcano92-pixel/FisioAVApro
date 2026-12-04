@@ -493,19 +493,60 @@ export default function App() {
     try {
       const saved = await saveEvolutionRecord(authUser, evo);
       setEvolution(saved);
-      if (pendingAppointmentId) {
-        const linkedAppointment = snapshot.appointments.find((item) => item.id === pendingAppointmentId);
-        if (linkedAppointment) {
-          await saveAppointment(authUser, { ...linkedAppointment, status: 'realizado' });
-          setPendingAppointmentId(null);
-          notify('success', 'Atendimento registrado no prontuário e agendamento atualizado para realizado.');
-        } else {
-          notify('success', 'Evolução registrada. O agendamento vinculado não foi localizado para atualizar o status.');
-        }
-      } else {
-        notify('success', 'Evolução cronológica registrada no prontuário.');
+      let linkedAppointment = pendingAppointmentId
+        ? snapshot.appointments.find((item) => item.id === pendingAppointmentId)
+        : snapshot.appointments.find((item) => item.patientId === saved.patientId && item.scheduledDate === saved.date && item.scheduledTime === saved.time);
+
+      if (pendingAppointmentId && !linkedAppointment) {
+        notify('error', 'A evolução foi salva, mas o agendamento vinculado não foi localizado.');
+        return;
       }
+
+      if (linkedAppointment) {
+        linkedAppointment = await saveAppointment(authUser, {
+          ...linkedAppointment,
+          status: 'realizado',
+          sessionValue: saved.sessionValue != null && saved.sessionValue > 0 ? saved.sessionValue : linkedAppointment.sessionValue,
+        });
+        setPendingAppointmentId(null);
+      } else if (saved.sessionValue != null && saved.sessionValue > 0) {
+        const now = new Date().toISOString();
+        linkedAppointment = await saveAppointment(authUser, {
+          id: generateUuid(),
+          appointmentType: 'sessao',
+          patientId: saved.patientId!,
+          specialtyId: saved.specialtyId,
+          scheduledDate: saved.date,
+          scheduledTime: saved.time,
+          durationMinutes: 50,
+          attendanceMode: 'Consultório / Clínica',
+          status: 'realizado',
+          notes: 'Atendimento originado pela Evolução Fisioterapêutica por Sessão.',
+          sessionValue: saved.sessionValue,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      if (saved.sessionValue != null && saved.sessionValue > 0 && linkedAppointment) {
+        const existingFinance = snapshot.sessionFinances.find((item) => item.appointmentId === linkedAppointment!.id);
+        await saveFinancialSessionEntry(authUser, {
+          id: existingFinance?.id,
+          patientId: saved.patientId!,
+          appointmentId: linkedAppointment.id,
+          sessionDate: saved.date,
+          sessionTime: saved.time,
+          sessionValue: saved.sessionValue,
+          paymentStatus: existingFinance?.paymentStatus ?? 'pendente',
+          paymentMethod: existingFinance?.paymentMethod ?? null,
+          paymentReceivedAt: existingFinance?.paymentReceivedAt ?? null,
+        });
+      }
+
       await refreshSnapshot(authUser);
+      notify('success', saved.sessionValue != null && saved.sessionValue > 0
+        ? 'Evolução salva e valor da sessão lançado no Financeiro.'
+        : 'Evolução cronológica registrada no prontuário.');
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Erro ao salvar evolução ou atualizar agendamento.');
     }
