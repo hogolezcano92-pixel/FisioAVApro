@@ -634,7 +634,7 @@ export default function App() {
       setRoute({ type: 'dashboard' });
     } else if (pendingConfirm.type === 'delete-patient' && authUser) {
       try {
-        await deletePatient(authUser, pendingConfirm.patient.id);
+        const deletionResult = await deletePatient(authUser, pendingConfirm.patient.id);
         await refreshSnapshot(authUser);
         if (
           route.type === 'patient-record' &&
@@ -642,7 +642,12 @@ export default function App() {
         ) {
           setRoute({ type: 'patients' });
         }
-        notify('success', `Paciente ${pendingConfirm.patient.fullName} removido com segurança.`);
+        notify(
+          deletionResult.storageCleanupPending ? 'error' : 'success',
+          deletionResult.storageCleanupPending
+            ? `Paciente ${pendingConfirm.patient.fullName} excluído. Alguns arquivos privados não puderam ser removidos do Storage e precisam de limpeza técnica; os registros e vínculos do prontuário já foram removidos.`
+            : `Paciente ${pendingConfirm.patient.fullName} removido com segurança.`
+        );
       } catch (err) {
         notify('error', err instanceof Error ? err.message : 'Erro ao excluir paciente.');
       }
