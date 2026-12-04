@@ -12,6 +12,7 @@ import {
   Share2,
   Stethoscope,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { SPECIALTIES } from '../data/specialties';
@@ -184,6 +185,16 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   Documentos
                 </span>
                 <span className="font-mono text-xs">{documentsCount}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateAndClose({ type: 'finance' })}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                  route.type === 'finance' ? 'bg-[#1D4ED8] text-white' : 'text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                <Wallet className="h-4 w-4" />
+                Financeiro
               </button>
               <button
                 type="button"
