@@ -581,8 +581,19 @@ export interface AppointmentRecord {
   attendanceMode: string;
   status: AppointmentStatus;
   notes: string;
-  sessionValue?: number | null;
-  paymentStatus?: 'pendente' | 'pago';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinancialSessionEntry {
+  id: string;
+  userId?: string;
+  patientId: string;
+  appointmentId: string;
+  sessionDate: string;
+  sessionTime?: string;
+  sessionValue: number;
+  paymentStatus: 'pendente' | 'pago';
   paymentMethod?: string | null;
   paymentReceivedAt?: string | null;
   createdAt: string;
