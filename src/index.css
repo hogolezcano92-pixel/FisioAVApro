@@ -402,3 +402,126 @@
   .auth-welcome-rule { width: min(68vw, 250px); }
   .auth-welcome-tagline, .auth-welcome-caption { opacity: 1; }
 }
+
+
+/* Laboratório de Movimento — assinatura biomecânica do menu mobile */
+.menu-biomechanics {
+  background:
+    radial-gradient(ellipse at 50% 47%, rgba(8, 145, 178, .22), transparent 54%),
+    linear-gradient(155deg, rgba(15, 48, 82, .62), rgba(5, 23, 44, .28));
+  border: 1px solid rgba(103, 232, 249, .13);
+}
+.menu-lab-grid {
+  position: absolute;
+  inset: 0;
+  opacity: .18;
+  background-image:
+    linear-gradient(rgba(125, 211, 252, .13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, .13) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at center, black 8%, transparent 78%);
+}
+.menu-lab-kicker {
+  position: absolute;
+  top: 8px;
+  z-index: 12;
+  color: rgba(165, 243, 252, .82);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .24em;
+}
+.menu-lab-scene {
+  margin-top: 7px;
+}
+.menu-lab-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 1px solid rgba(103, 232, 249, .2);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  pointer-events: none;
+}
+.menu-lab-orbit-one {
+  width: 102px;
+  height: 91px;
+  animation: labOrbit 12s linear infinite;
+}
+.menu-lab-orbit-two {
+  width: 132px;
+  height: 72px;
+  border-color: rgba(96, 165, 250, .16);
+  transform: translate(-50%, -50%) rotate(54deg);
+  animation: labOrbit 16s linear infinite reverse;
+}
+.menu-lab-skeleton {
+  position: absolute;
+  z-index: 3;
+  width: 92px;
+  height: 105px;
+  overflow: visible;
+  opacity: .5;
+  filter: drop-shadow(0 0 4px rgba(34, 211, 238, .8));
+  pointer-events: none;
+}
+.menu-lab-skeleton path {
+  stroke: #67e8f9;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-dasharray: 3 4;
+  animation: labPath 5s linear infinite;
+}
+.menu-lab-scan {
+  position: absolute;
+  z-index: 5;
+  left: 24%;
+  right: 24%;
+  top: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(165, 243, 252, .95), transparent);
+  box-shadow: 0 0 12px 3px rgba(34, 211, 238, .32);
+  animation: labScan 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.menu-joint {
+  position: absolute;
+  z-index: 6;
+  width: 5px;
+  height: 5px;
+  border: 1px solid rgba(224, 251, 255, .95);
+  border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 8px 2px rgba(34, 211, 238, .8);
+  animation: labJoint 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.menu-joint-neck { left: calc(50% - 2px); top: 18%; }
+.menu-joint-shoulder-left { left: 38%; top: 31%; animation-delay: -.3s; }
+.menu-joint-shoulder-right { right: 38%; top: 31%; animation-delay: -.6s; }
+.menu-joint-elbow-left { left: 29%; top: 48%; animation-delay: -.9s; }
+.menu-joint-elbow-right { right: 29%; top: 48%; animation-delay: -1.2s; }
+.menu-joint-hip-left { left: 44%; top: 59%; animation-delay: -1.5s; }
+.menu-joint-hip-right { right: 44%; top: 59%; animation-delay: -1.8s; }
+.menu-joint-knee-left { left: 40%; top: 78%; animation-delay: -2.1s; }
+.menu-joint-knee-right { right: 40%; top: 78%; animation-delay: -2.4s; }
+@keyframes labScan {
+  0%, 100% { transform: translateY(0); opacity: .12; }
+  50% { transform: translateY(78px); opacity: .9; }
+}
+@keyframes labOrbit {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+@keyframes labPath {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes labJoint {
+  0%, 100% { opacity: .48; scale: .78; }
+  50% { opacity: 1; scale: 1.28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-lab-orbit, .menu-lab-skeleton path, .menu-lab-scan, .menu-joint {
+    animation: none !important;
+  }
+  .menu-lab-scan { opacity: .45; }
+}
