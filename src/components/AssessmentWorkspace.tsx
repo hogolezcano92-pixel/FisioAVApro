@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { ORTHOPEDIC_REGIONS, ORTHOPEDIC_REGION_LIST } from '../data/orthopedicRegions';
 import { CLINICAL_INSTRUMENTS, INSTRUMENTS_BY_ID } from '../data/scalesAndTests';
-import { SPECIALTIES_BY_ID } from '../data/specialties';
+import { SPECIALTIES, SPECIALTIES_BY_ID } from '../data/specialties';
 import {
   AssessmentRecord,
   AssessmentStepId,
@@ -72,6 +72,7 @@ interface AssessmentWorkspaceProps {
   patients: PatientRecord[];
   initialStep?: AssessmentStepId;
   onChange: (updated: AssessmentRecord) => void;
+  onChangeSpecialty: (specialtyId: AssessmentRecord['specialtyId']) => void;
   onSaveToRecord: (assessment: AssessmentRecord) => Promise<void>;
   onArchivePdf: (assessment: AssessmentRecord, blob: Blob, filename: string) => Promise<void>;
   onOpenPatientRecord: (patientId: string) => void;
@@ -85,6 +86,7 @@ export const AssessmentWorkspace: React.FC<AssessmentWorkspaceProps> = ({
   patients,
   initialStep = 'identificacao',
   onChange,
+  onChangeSpecialty,
   onSaveToRecord,
   onArchivePdf,
   onOpenPatientRecord,
@@ -409,10 +411,27 @@ export const AssessmentWorkspace: React.FC<AssessmentWorkspaceProps> = ({
                 </button>
               )}
             </div>
-            <h1 className="font-display text-xl font-bold text-[#0B1F3A] sm:text-2xl">
-              <span className="font-mono text-base text-slate-400 mr-2 tabular-nums">{spec.code}.</span>
-              {spec.name}
-            </h1>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <h1 className="font-display text-xl font-bold text-[#0B1F3A] sm:text-2xl">
+                <span className="font-mono text-base text-slate-400 mr-2 tabular-nums">{spec.code}.</span>
+                {spec.name}
+              </h1>
+              <div className="flex items-center gap-2">
+                <label htmlFor="assessment-specialty" className="text-xs font-semibold text-slate-600 whitespace-nowrap">
+                  Área / Especialidade
+                </label>
+                <select
+                  id="assessment-specialty"
+                  value={assessment.specialtyId}
+                  onChange={(e) => onChangeSpecialty(e.target.value as AssessmentRecord['specialtyId'])}
+                  className="w-full sm:w-auto min-w-[210px] rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-[#0B1F3A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                >
+                  {SPECIALTIES.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
             <p className="text-xs text-slate-500">
               {assessment.identification.fullName.trim()
                 ? `Paciente: ${assessment.identification.fullName} · Data: ${formatDatePtBr(assessment.identification.evaluationDate)}`
