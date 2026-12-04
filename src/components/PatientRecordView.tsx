@@ -1616,6 +1616,10 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                   attendanceMode: 'Consultório / Clínica',
                   status: 'realizado',
                   notes: '',
+                  sessionValue: '',
+                  paymentStatus: 'pendente',
+                  paymentMethod: '',
+                  paymentReceivedAt: '',
                 });
                 setIncludeEvolutionInAppointment(patientEvolutions.length > 0);
                 setSelectedEvolutionId(patientEvolutions[0]?.id ?? '');
@@ -1665,10 +1669,22 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                       <td className="px-4 py-3 font-semibold text-[#1D4ED8]">
                         {APPOINTMENT_STATUS_LABELS[ap.status]}
                       </td>
-                      <td className="px-4 py-3 text-slate-600 max-w-xs truncate">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {patientSessionFinance.has(ap.id) ? (
+                          <div className="font-semibold text-slate-800 tabular-nums">
+                            {patientSessionFinance.get(ap.id)!.sessionValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            <span className={`mt-1 block text-[10px] font-medium ${patientSessionFinance.get(ap.id)!.paymentStatus === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                              {patientSessionFinance.get(ap.id)!.paymentStatus === 'pago' ? 'Recebido' : 'Pendente'}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600 min-w-[160px] max-w-xs whitespace-pre-wrap break-words">
                         {ap.notes || '-'}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
@@ -1691,6 +1707,12 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                                 attendanceMode: ap.attendanceMode,
                                 status: ap.status,
                                 notes: ap.notes,
+                                sessionValue: patientSessionFinance.get(ap.id)?.sessionValue != null
+                                  ? String(patientSessionFinance.get(ap.id)!.sessionValue)
+                                  : '',
+                                paymentStatus: patientSessionFinance.get(ap.id)?.paymentStatus ?? 'pendente',
+                                paymentMethod: patientSessionFinance.get(ap.id)?.paymentMethod ?? '',
+                                paymentReceivedAt: patientSessionFinance.get(ap.id)?.paymentReceivedAt ?? '',
                               });
                               setIncludeEvolutionInAppointment(false);
                               setSelectedEvolutionId('');
