@@ -41,6 +41,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   onSignOut,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [specialtiesExpanded, setSpecialtiesExpanded] = useState(false);
 
   const navigateAndClose = (target: ActiveRoute) => {
     onNavigate(target);
@@ -140,12 +141,8 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  navigateAndClose({
-                    type: 'assessment',
-                    specialtyId: route.type === 'assessment' ? route.specialtyId : 'ortopedia',
-                  })
-                }
+                onClick={() => setSpecialtiesExpanded((current) => !current)}
+                aria-expanded={specialtiesExpanded}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
                   route.type === 'assessment' ? 'bg-[#1D4ED8] text-white' : 'text-slate-200 hover:bg-white/10'
                 }`}
@@ -218,6 +215,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               </button>
             </div>
 
+            {specialtiesExpanded && (
             <div className="flex-1 overflow-y-auto p-3 space-y-1">
               <div className="px-2 pb-1 text-xs font-semibold text-slate-400">
                 Especialidades Clínicas (22)
@@ -243,6 +241,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 );
               })}
             </div>
+            )}
 
             <div className="border-t border-white/10 p-3">
               <button
