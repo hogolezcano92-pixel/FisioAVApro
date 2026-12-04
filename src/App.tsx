@@ -400,6 +400,29 @@ export default function App() {
     }
   };
 
+  const handleImportClinicalDocument = async (params: {
+    patientId: string;
+    documentType: ClinicalDocumentType;
+    title: string;
+    specialtyId: SpecialtyId;
+    documentDate: string;
+    blob: Blob;
+    fileName: string;
+  }) => {
+    if (!authUser) throw new Error('Faça login para importar um documento.');
+    await archiveClinicalPdf(authUser, {
+      patientId: params.patientId,
+      documentType: params.documentType,
+      title: params.title,
+      specialtyId: params.specialtyId,
+      documentDate: params.documentDate,
+      blob: params.blob,
+      fileName: params.fileName,
+    });
+    await refreshSnapshot(authUser);
+    notify('success', 'Documento PDF arquivado e vinculado ao prontuário, sem criar avaliação.');
+  };
+
   const handleImportAssessmentPdf = async (assessment: AssessmentRecord, file: File) => {
     if (!authUser) throw new Error('Faça login para importar uma avaliação.');
     const saved = await saveAssessmentRecord(authUser, {
@@ -905,6 +928,7 @@ export default function App() {
               }}
               onArchiveGeneratedPdf={handleArchivePdfParams}
               onImportAssessment={handleImportAssessmentPdf}
+              onImportClinicalDocument={handleImportClinicalDocument}
               onSaveTreatmentPlan={async (plan) => {
                 const saved = await saveTreatmentPlan(authUser, plan);
                 await refreshSnapshot(authUser);
