@@ -591,7 +591,7 @@ export interface FinancialSessionEntry {
   id: string;
   userId?: string;
   patientId: string;
-  appointmentId: string;
+  appointmentId: string | null;
   sessionDate: string;
   sessionTime?: string;
   sessionValue: number;
