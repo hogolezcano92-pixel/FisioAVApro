@@ -19,6 +19,7 @@ import { SPECIALTIES } from '../data/specialties';
 import { AuthSessionUser, SpecialtyId } from '../types/clinical';
 import { PROFESSIONAL_INFO } from '../utils/calculations';
 import { Logo } from './Logo';
+import { HUMAN_ANATOMY_DATA_URI } from '../assets/humanAnatomy';
 import { ActiveRoute } from './Sidebar';
 
 interface MobileNavProps {
@@ -257,16 +258,18 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
               <div className="menu-motion-art relative flex h-[158px] min-h-[158px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 py-2 text-center" aria-hidden="true">
                 <div className="menu-motion-glow" />
-                <div className="menu-brand-scene relative z-10 flex h-[108px] w-full max-w-[220px] shrink-0 items-center justify-center" aria-hidden="true">
-                  <div className="menu-brand-depth" />
-                  <div className="menu-brand-wordmark">
-                    <span className="menu-brand-main">FISIO<span className="menu-brand-accent">AVA</span>PRO</span>
-                    <span className="menu-brand-reflection">FISIOAVAPRO</span>
-                  </div>
-                  <span className="menu-brand-particle menu-brand-particle-a" />
-                  <span className="menu-brand-particle menu-brand-particle-b" />
-                  <span className="menu-brand-particle menu-brand-particle-c" />
-                  <span className="menu-brand-particle menu-brand-particle-d" />
+                <div className="menu-human-scene relative z-10 flex h-[116px] w-full max-w-[220px] shrink-0 items-center justify-center" aria-hidden="true">
+                  <div className="menu-human-halo" />
+                  <div className="menu-human-floor" />
+                  <img
+                    src={HUMAN_ANATOMY_DATA_URI}
+                    alt=""
+                    className="menu-human-figure"
+                    draggable={false}
+                  />
+                  <span className="menu-human-particle menu-human-particle-a" />
+                  <span className="menu-human-particle menu-human-particle-b" />
+                  <span className="menu-human-particle menu-human-particle-c" />
                 </div>
                 <div className="relative z-10 mt-0 shrink-0 pb-1">
                   <p className="text-[11px] leading-tight font-semibold tracking-wide text-cyan-100 whitespace-normal">Movimento que transforma vidas</p>
