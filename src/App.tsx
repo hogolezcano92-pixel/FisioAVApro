@@ -162,6 +162,7 @@ interface ToastBanner {
 export default function App() {
   const [authUser, setAuthUser] = useState<AuthSessionUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState<boolean>(isSupabaseConfigured);
+  const [showWelcome, setShowWelcome] = useState(false);
   const [snapshot, setSnapshot] = useState<ClinicalStoreSnapshot>({
     patients: [],
     assessments: [],
@@ -251,7 +252,14 @@ export default function App() {
     };
   }, [refreshSnapshot]);
 
+  useEffect(() => {
+    if (!showWelcome) return;
+    const timeout = window.setTimeout(() => setShowWelcome(false), 2100);
+    return () => window.clearTimeout(timeout);
+  }, [showWelcome]);
+
   const handleAuthenticated = async (user: AuthSessionUser) => {
+    setShowWelcome(true);
     setAuthUser(user);
     await refreshSnapshot(user);
   };
@@ -751,6 +759,21 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-900">
+      {showWelcome && (
+        <div className="auth-welcome-overlay" role="status" aria-live="polite" aria-label="Bem-vindo ao FisioAVApro">
+          <div className="auth-welcome-glow auth-welcome-glow-one" />
+          <div className="auth-welcome-glow auth-welcome-glow-two" />
+          <div className="auth-welcome-content">
+            <div className="auth-welcome-orbit" aria-hidden="true">
+              <span className="auth-welcome-orbit-dot" />
+            </div>
+            <div className="auth-welcome-wordmark">FISIO<span>AVA</span>PRO</div>
+            <div className="auth-welcome-rule" />
+            <p className="auth-welcome-tagline">A TECNOLOGIA A SEU ALCANCE</p>
+            <p className="auth-welcome-caption">Cuidado • Movimento • Evolução</p>
+          </div>
+        </div>
+      )}
       <Sidebar
         route={route}
         onNavigate={handleNavigate}
