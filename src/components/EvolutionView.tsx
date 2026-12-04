@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ClipboardCheck,
@@ -43,6 +43,7 @@ export const EvolutionView: React.FC<EvolutionViewProps> = ({
   onRequestClear,
 }) => {
   const [saving, setSaving] = useState(false);
+  const operationInProgress = useRef(false);
   const [exerciseLibraryOpen, setExerciseLibraryOpen] = useState(false);
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [selectedLibraryIds, setSelectedLibraryIds] = useState<string[]>([]);
@@ -68,25 +69,28 @@ export const EvolutionView: React.FC<EvolutionViewProps> = ({
   };
 
   const handleSave = async () => {
-    if (!evolution.patientId) return;
+    if (!evolution.patientId || operationInProgress.current) return;
+    operationInProgress.current = true;
     setSaving(true);
     try {
       await onSaveToRecord(evolution);
     } finally {
+      operationInProgress.current = false;
       setSaving(false);
     }
   };
 
   const handleGeneratePdfAndArchive = async () => {
-    const res = generateEvolutionPdf(evolution);
-    if (evolution.patientId) {
-      setSaving(true);
-      try {
-        await onSaveToRecord(evolution);
-        await onArchivePdf(evolution, res.blob, res.filename);
-      } finally {
-        setSaving(false);
-      }
+    if (!evolution.patientId || operationInProgress.current) return;
+    operationInProgress.current = true;
+    setSaving(true);
+    try {
+      const res = generateEvolutionPdf(evolution);
+      await onSaveToRecord(evolution);
+      await onArchivePdf(evolution, res.blob, res.filename);
+    } finally {
+      operationInProgress.current = false;
+      setSaving(false);
     }
   };
 
@@ -174,10 +178,11 @@ export const EvolutionView: React.FC<EvolutionViewProps> = ({
             <button
               type="button"
               onClick={handleGeneratePdfAndArchive}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1E40AF] whitespace-nowrap"
+              disabled={!evolution.patientId || saving}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
             >
               <FileDown className="h-4 w-4" />
-              <span>GERAR PDF DE EVOLUÇÃO</span>
+              <span>{saving ? 'GERANDO / SALVANDO...' : 'GERAR PDF DE EVOLUÇÃO'}</span>
             </button>
             <button
               type="button"
