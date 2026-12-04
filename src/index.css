@@ -201,7 +201,7 @@
   background:
     radial-gradient(ellipse at 50% 48%, rgba(17, 93, 132, .32), transparent 48%),
     linear-gradient(145deg, #061426 0%, #0b1f3a 52%, #07172b 100%);
-  animation: authWelcomeFade 2.1s ease both;
+  animation: authWelcomeFade 5s ease both;
 }
 .auth-welcome-glow {
   position: absolute;
@@ -213,12 +213,12 @@
 }
 .auth-welcome-glow-one {
   background: rgba(34, 211, 238, .13);
-  animation: authWelcomeGlow 2.1s ease-in-out both;
+  animation: authWelcomeGlow 5s ease-in-out both;
 }
 .auth-welcome-glow-two {
   background: rgba(37, 99, 235, .13);
   transform: translate(22%, 18%);
-  animation: authWelcomeGlow 2.1s ease-in-out .12s both reverse;
+  animation: authWelcomeGlow 5s ease-in-out .12s both reverse;
 }
 .auth-welcome-content {
   position: relative;
@@ -227,7 +227,7 @@
   align-items: center;
   padding: 28px;
   text-align: center;
-  animation: authWelcomeRise 1.15s cubic-bezier(.2,.75,.25,1) both;
+  animation: authWelcomeRise 1.4s cubic-bezier(.2,.75,.25,1) both;
 }
 .auth-welcome-orbit {
   position: absolute;
@@ -274,7 +274,7 @@
   border-radius: 99px;
   background: linear-gradient(90deg, transparent, #67e8f9, #60a5fa, transparent);
   box-shadow: 0 0 16px rgba(103,232,249,.55);
-  animation: authWelcomeRule .8s ease .35s forwards;
+  animation: authWelcomeRule .9s ease .55s forwards;
 }
 .auth-welcome-tagline {
   margin-top: 15px;
@@ -283,7 +283,7 @@
   font-weight: 600;
   letter-spacing: .2em;
   opacity: 0;
-  animation: authWelcomeText .65s ease .55s forwards;
+  animation: authWelcomeText .75s ease .8s forwards;
 }
 .auth-welcome-caption {
   margin-top: 13px;
@@ -291,7 +291,7 @@
   font-size: 11px;
   letter-spacing: .08em;
   opacity: 0;
-  animation: authWelcomeText .65s ease .72s forwards;
+  animation: authWelcomeText .75s ease 1s forwards;
 }
 @keyframes authWelcomeFade {
   0%, 76% { opacity: 1; }
