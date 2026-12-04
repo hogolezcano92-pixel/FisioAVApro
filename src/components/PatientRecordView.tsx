@@ -1942,12 +1942,12 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
       {/* MODAL: Atendimento */}
       {apptModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/60 px-2 py-2 backdrop-blur-[2px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[90vh]">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
               <h3 className="font-display text-base font-bold text-[#0B1F3A]">
                 {apptForm.id ? 'Editar Atendimento' : 'Registrar Atendimento'}
               </h3>
@@ -1959,7 +1959,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <form onSubmit={handleSaveApptSubmit} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleSaveApptSubmit} className="min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 text-xs sm:p-6">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Tipo de Atendimento</label>
