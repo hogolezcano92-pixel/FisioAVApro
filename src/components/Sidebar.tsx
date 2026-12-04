@@ -133,8 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <button
           type="button"
-          onClick={() => setSpecialtiesExpanded((current) => !current)}
-          aria-expanded={specialtiesExpanded}
+          onClick={() => onNavigate({ type: 'assessment', specialtyId: route.type === 'assessment' ? route.specialtyId : 'ortopedia' })}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
             route.type === 'assessment'
               ? 'bg-[#1D4ED8] text-white'
