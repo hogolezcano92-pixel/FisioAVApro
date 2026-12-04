@@ -38,7 +38,7 @@ export const Logo: React.FC<LogoProps> = ({ compact = false, darkSurface = false
             compact ? 'text-sm' : 'text-base'
           } ${darkSurface ? 'text-white' : 'text-[#0B1F3A]'}`}
         >
-          <span className="block">MATRIX</span>
+          <span className="block">FISIO</span>
           <span className="block text-[10px] font-semibold tracking-[0.24em] text-cyan-300">HEALTH</span>
         </div>
         {!compact && (
