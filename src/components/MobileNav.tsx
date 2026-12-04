@@ -19,7 +19,6 @@ import { SPECIALTIES } from '../data/specialties';
 import { AuthSessionUser, SpecialtyId } from '../types/clinical';
 import { PROFESSIONAL_INFO } from '../utils/calculations';
 import { Logo } from './Logo';
-import { HUMAN_ANATOMY_DATA_URI } from '../assets/humanAnatomy';
 import { ActiveRoute } from './Sidebar';
 
 interface MobileNavProps {
@@ -256,42 +255,22 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 <span>Encerrar Sessão</span>
               </button>
 
-              <div className="menu-motion-art menu-biomechanics relative flex h-[158px] min-h-[158px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 py-2 text-center" aria-hidden="true">
+              <div className="menu-motion-art relative flex h-[158px] min-h-[158px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-2 py-2 text-center" aria-hidden="true">
                 <div className="menu-motion-glow" />
-                <div className="menu-lab-grid" />
-                <div className="menu-lab-kicker">LABORATÓRIO DE MOVIMENTO</div>
-                <div className="menu-human-scene menu-lab-scene relative z-10 flex h-[108px] w-full max-w-[220px] shrink-0 items-center justify-center" aria-hidden="true">
-                  <div className="menu-human-halo" />
-                  <div className="menu-human-floor" />
-                  <div className="menu-lab-orbit menu-lab-orbit-one" />
-                  <div className="menu-lab-orbit menu-lab-orbit-two" />
-                  <div className="menu-lab-scan" />
-                  <svg className="menu-lab-skeleton" viewBox="0 0 180 340" fill="none" aria-hidden="true">
-                    <path d="M90 67 L90 174 M90 78 L66 119 M90 78 L114 119 M90 174 L72 238 L57 287 M90 174 L108 238 L123 287" />
-                    <path d="M54 77 L69 91 M126 77 L111 91" />
-                  </svg>
-                  <img
-                    src={HUMAN_ANATOMY_DATA_URI}
-                    alt=""
-                    className="menu-human-figure"
-                    draggable={false}
-                  />
-                  <span className="menu-joint menu-joint-neck" />
-                  <span className="menu-joint menu-joint-shoulder-left" />
-                  <span className="menu-joint menu-joint-shoulder-right" />
-                  <span className="menu-joint menu-joint-elbow-left" />
-                  <span className="menu-joint menu-joint-elbow-right" />
-                  <span className="menu-joint menu-joint-hip-left" />
-                  <span className="menu-joint menu-joint-hip-right" />
-                  <span className="menu-joint menu-joint-knee-left" />
-                  <span className="menu-joint menu-joint-knee-right" />
-                  <span className="menu-human-particle menu-human-particle-a" />
-                  <span className="menu-human-particle menu-human-particle-b" />
-                  <span className="menu-human-particle menu-human-particle-c" />
+                <div className="menu-brand-depth" />
+                <div className="menu-brand-scene relative z-10 flex h-[108px] w-full items-center justify-center overflow-hidden">
+                  <span className="menu-brand-particle menu-brand-particle-a" />
+                  <span className="menu-brand-particle menu-brand-particle-b" />
+                  <span className="menu-brand-particle menu-brand-particle-c" />
+                  <span className="menu-brand-particle menu-brand-particle-d" />
+                  <div className="menu-brand-wordmark">
+                    <span className="menu-brand-main">FISIO<span className="menu-brand-accent">AVA</span>PRO</span>
+                    <span className="menu-brand-reflection">FISIOAVAPRO</span>
+                  </div>
                 </div>
                 <div className="relative z-10 mt-0 shrink-0 pb-1">
-                  <p className="text-[11px] leading-tight font-semibold tracking-wide text-cyan-100 whitespace-normal">Cada movimento conta. Cada evolução transforma.</p>
-                  <p className="mt-1 text-[9px] tracking-[0.18em] text-blue-200/60">FISIOAVAPRO • BIOMECÂNICA</p>
+                  <p className="text-[11px] leading-tight font-semibold tracking-wide text-cyan-100 whitespace-normal">A tecnologia a seu alcance</p>
+                  <p className="mt-1 text-[9px] tracking-[0.18em] text-blue-200/60">MOVIMENTO • CUIDADO • EVOLUÇÃO</p>
                 </div>
               </div>
             </div>
