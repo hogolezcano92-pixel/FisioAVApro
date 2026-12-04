@@ -329,6 +329,23 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
     [appointments, patient.id]
   );
 
+  // Conta sessões efetivamente realizadas e evoluções clínicas sem atendimento correspondente.
+  // Se a mesma sessão estiver nos dois registros, ela é contabilizada apenas uma vez.
+  const totalCompletedSessions = useMemo(() => {
+    const completedSessionAppointments = patientAppointments.filter(
+      (appointment) => appointment.status === 'realizado' && appointment.appointmentType === 'sessao'
+    );
+    const evolutionsWithoutMatchingAppointment = patientEvolutions.filter((evolution) =>
+      !completedSessionAppointments.some((appointment) => {
+        if (appointment.scheduledDate !== evolution.date) return false;
+        const appointmentTime = appointment.scheduledTime?.slice(0, 5);
+        const evolutionTime = evolution.time?.slice(0, 5);
+        return !appointmentTime || !evolutionTime || appointmentTime === evolutionTime;
+      })
+    );
+    return completedSessionAppointments.length + evolutionsWithoutMatchingAppointment.length;
+  }, [patientAppointments, patientEvolutions]);
+
   const timelineEvents: TimelineEvent[] = useMemo(() => {
     const events: TimelineEvent[] = [];
     patientAssessments.forEach((a) => {
@@ -655,7 +672,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
             <div className="text-[11px] font-medium text-slate-500">Total de sessões</div>
             <div className="mt-1 font-mono text-lg font-bold text-[#0B1F3A] tabular-nums">
-              {patientEvolutions.length}
+              {totalCompletedSessions}
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
