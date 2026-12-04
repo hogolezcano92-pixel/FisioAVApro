@@ -32,6 +32,7 @@ import {
   AssessmentRecord,
   ClinicalDocumentRecord,
   ClinicalDocumentType,
+  FinancialSessionEntry,
   DailyEvolutionRecord,
   PatientRecord,
   ReassessmentRecord,
@@ -77,6 +78,7 @@ interface PatientRecordViewProps {
   documents: ClinicalDocumentRecord[];
   treatmentPlans: TreatmentPlanRecord[];
   appointments: AppointmentRecord[];
+  sessionFinances: FinancialSessionEntry[];
   exercisePrescriptions: PatientExercisePrescription[];
   exerciseLogs: PatientExerciseLog[];
   onSaveExercisePrescription: (value: Omit<PatientExercisePrescription, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<void>;
@@ -107,6 +109,9 @@ interface PatientRecordViewProps {
   onSaveAppointment: (
     appt: Omit<AppointmentRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
   ) => Promise<AppointmentRecord>;
+  onSaveSessionFinance: (
+    entry: Omit<FinancialSessionEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+  ) => Promise<void>;
   onPreviewDocument: (doc: ClinicalDocumentRecord) => void;
   onDownloadDocument: (doc: ClinicalDocumentRecord) => void;
   onPrintDocument: (doc: ClinicalDocumentRecord) => void;
@@ -164,6 +169,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
   documents,
   treatmentPlans,
   appointments,
+  sessionFinances,
   exercisePrescriptions,
   exerciseLogs,
   onSaveExercisePrescription,
@@ -181,6 +187,7 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
   onImportAssessment,
   onSaveTreatmentPlan,
   onSaveAppointment,
+  onSaveSessionFinance,
   onPreviewDocument,
   onDownloadDocument,
   onPrintDocument,
@@ -338,6 +345,11 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
     [appointments, patient.id]
   );
 
+  const patientSessionFinance = useMemo(
+    () => new Map(sessionFinances.filter((entry) => entry.patientId === patient.id).map((entry) => [entry.appointmentId, entry])),
+    [sessionFinances, patient.id]
+  );
+
   // Conta sessões efetivamente realizadas e evoluções clínicas sem atendimento correspondente.
   // Se a mesma sessão estiver nos dois registros, ela é contabilizada apenas uma vez.
   const totalCompletedSessions = useMemo(() => {
@@ -467,11 +479,21 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
         ...apptForm,
         notes,
         patientId: patient.id,
-        sessionValue: apptForm.sessionValue.trim() ? Number(apptForm.sessionValue.replace(',', '.')) : null,
-        paymentStatus: apptForm.paymentStatus,
-        paymentMethod: apptForm.paymentMethod || null,
-        paymentReceivedAt: apptForm.paymentReceivedAt || null,
       });
+
+      const sessionAmount = Number(apptForm.sessionValue.replace(',', '.'));
+      if (apptForm.sessionValue.trim() && Number.isFinite(sessionAmount) && sessionAmount > 0) {
+        await onSaveSessionFinance({
+          patientId: patient.id,
+          appointmentId: savedAppointment.id,
+          sessionDate: savedAppointment.scheduledDate,
+          sessionTime: savedAppointment.scheduledTime,
+          sessionValue: sessionAmount,
+          paymentStatus: apptForm.paymentStatus,
+          paymentMethod: apptForm.paymentMethod || null,
+          paymentReceivedAt: apptForm.paymentReceivedAt || null,
+        });
+      }
 
       if (shouldGenerateAppointmentPdf) {
         const generated = generateAppointmentPdf(patient, savedAppointment, linkedEvolution);
