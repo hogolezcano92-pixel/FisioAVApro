@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2,
   Clock3, Plus, ReceiptText, Trash2, TrendingDown, TrendingUp,
-  Wallet, X,
+  Wallet, X, FileDown, Scale,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { FinancialExpense, FinancialSessionEntry, PatientRecord } from '../types/clinical';
 import { formatDatePtBr } from '../utils/calculations';
 
@@ -36,6 +38,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   sessionFinances, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
 }) => {
   const [month, setMonth] = useState(today().slice(0, 7));
+  const [viewMode, setViewMode] = useState<'month' | 'general'>('month');
   const [expenseModal, setExpenseModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -63,20 +66,22 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     ),
     [expenses, month]
   );
-  const received = monthSessionFinances.filter((item) => item.paymentStatus === 'pago')
+  const activeSessionFinances = viewMode === 'general' ? sessionFinances : monthSessionFinances;
+  const activeExpenses = viewMode === 'general' ? expenses : monthExpenses;
+  const received = activeSessionFinances.filter((item) => item.paymentStatus === 'pago')
     .reduce((sum, item) => sum + item.sessionValue, 0);
-  const receivable = monthSessionFinances.filter((item) => item.paymentStatus !== 'pago')
+  const receivable = activeSessionFinances.filter((item) => item.paymentStatus !== 'pago')
     .reduce((sum, item) => sum + item.sessionValue, 0);
-  const paidExpenses = monthExpenses.filter((item) => item.paymentStatus === 'pago')
+  const paidExpenses = activeExpenses.filter((item) => item.paymentStatus === 'pago')
     .reduce((sum, item) => sum + item.amount, 0);
-  const pendingExpenses = monthExpenses.filter((item) => item.paymentStatus !== 'pago')
+  const pendingExpenses = activeExpenses.filter((item) => item.paymentStatus !== 'pago')
     .reduce((sum, item) => sum + item.amount, 0);
   const balance = received - paidExpenses;
   const totalIncome = received + receivable;
   const maxBar = Math.max(received, paidExpenses, 1);
 
   const entries = [
-    ...monthSessionFinances.map((entry) => ({
+    ...activeSessionFinances.map((entry) => ({
       id: entry.id, kind: 'income' as const,
       date: entry.paymentStatus === 'pago' ? (entry.paymentReceivedAt || entry.sessionDate) : entry.sessionDate,
       title: patientNames.get(entry.patientId) || 'Paciente',
@@ -85,13 +90,57 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       status: entry.paymentStatus,
       sessionEntry: entry,
     })),
-    ...monthExpenses.map((expense) => ({
+    ...activeExpenses.map((expense) => ({
       id: expense.id, kind: 'expense' as const,
       date: expense.paymentStatus === 'pago' ? (expense.paidAt || expense.dueDate || expense.createdAt.slice(0, 10)) : (expense.dueDate || expense.createdAt.slice(0, 10)), title: expense.description,
       subtitle: expense.category, amount: expense.amount, status: expense.paymentStatus,
       expense,
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
+
+  const exportPdf = () => {
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const periodLabel = viewMode === 'general'
+      ? 'Balanço geral acumulado'
+      : `Período: ${month.slice(5, 7)}/${month.slice(0, 4)}`;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text('Relatório financeiro', 14, 18);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(periodLabel, 14, 25);
+    doc.text(`Emitido em: ${formatDatePtBr(today())}`, 14, 31);
+    autoTable(doc, {
+      startY: 38,
+      head: [['Resumo', 'Valor']],
+      body: [
+        ['Recebido', money(received)],
+        ['A receber', money(receivable)],
+        ['Despesas pagas', money(paidExpenses)],
+        ['Despesas pendentes', money(pendingExpenses)],
+        ['Saldo (recebido - despesas pagas)', money(balance)],
+      ],
+      theme: 'grid',
+      styles: { fontSize: 9, cellPadding: 3 },
+      headStyles: { fillColor: [11, 31, 58] },
+    });
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 8,
+      head: [['Data', 'Tipo', 'Descrição', 'Situação', 'Valor']],
+      body: entries.map((entry) => [
+        formatDatePtBr(entry.date),
+        entry.kind === 'income' ? 'Receita' : 'Despesa',
+        entry.title,
+        entry.status === 'pago' ? 'Pago' : 'Pendente',
+        `${entry.kind === 'income' ? '+' : '-'} ${money(entry.amount)}`,
+      ]),
+      theme: 'striped',
+      styles: { fontSize: 8, cellPadding: 2.5, overflow: 'linebreak' },
+      headStyles: { fillColor: [29, 78, 216] },
+      columnStyles: { 2: { cellWidth: 65 } },
+    });
+    doc.save(`relatorio-financeiro-${viewMode === 'general' ? 'geral' : month}.pdf`);
+  };
 
   const markSessionPaid = async (entry: FinancialSessionEntry) => {
     await onSaveSessionFinance({ ...entry, paymentStatus: 'pago', paymentReceivedAt: entry.paymentReceivedAt || today() });
@@ -136,17 +185,25 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
           <div>
             <div className="mb-2 flex items-center gap-2 text-blue-100"><Wallet className="h-5 w-5" /><span className="text-xs font-semibold uppercase tracking-[0.18em]">Gestão financeira</span></div>
             <h1 className="text-2xl font-bold sm:text-3xl">Financeiro</h1>
-            <p className="mt-1 max-w-xl text-sm text-blue-100">Acompanhe seus atendimentos, recebimentos, despesas e resultado mensal.</p>
+            <p className="mt-1 max-w-xl text-sm text-blue-100">Acompanhe seus atendimentos, recebimentos, despesas e resultado financeiro.</p>
           </div>
-          <label className="block text-xs font-semibold text-blue-100">Período
-            <input type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="mt-1 block min-h-11 rounded-xl border border-white/20 bg-white/10 px-3 text-sm text-white [color-scheme:dark]" />
-          </label>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="block text-xs font-semibold text-blue-100">Período
+              <input type="month" value={month} onChange={(event) => setMonth(event.target.value)} disabled={viewMode === 'general'} className="mt-1 block min-h-11 rounded-xl border border-white/20 bg-white/10 px-3 text-sm text-white [color-scheme:dark] disabled:opacity-50" />
+            </label>
+            <button type="button" onClick={() => setViewMode(viewMode === 'month' ? 'general' : 'month')} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20">
+              <Scale className="h-4 w-4" /> {viewMode === 'month' ? 'Ver balanço geral' : 'Ver mês selecionado'}
+            </button>
+            <button type="button" onClick={exportPdf} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 text-xs font-semibold text-[#0B1F3A] hover:bg-blue-50">
+              <FileDown className="h-4 w-4" /> Baixar PDF
+            </button>
+          </div>
         </div>
       </section>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
-          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Recebido no mês</span><span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><TrendingUp className="h-5 w-5" /></span></div>
+          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">{viewMode === 'general' ? 'Total recebido' : 'Recebido no mês'}</span><span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><TrendingUp className="h-5 w-5" /></span></div>
           <div className="mt-3 text-2xl font-bold tabular-nums text-emerald-800">{money(received)}</div>
           <p className="mt-1 text-xs text-slate-500">Pagamentos confirmados</p>
         </article>
@@ -161,7 +218,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
           <p className="mt-1 text-xs text-slate-500">{money(pendingExpenses)} ainda pendentes</p>
         </article>
         <article className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 p-4 shadow-sm">
-          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Saldo do mês</span><span className="rounded-xl bg-blue-100 p-2 text-blue-700"><Wallet className="h-5 w-5" /></span></div>
+          <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">{viewMode === 'general' ? 'Saldo geral' : 'Saldo do mês'}</span><span className="rounded-xl bg-blue-100 p-2 text-blue-700"><Wallet className="h-5 w-5" /></span></div>
           <div className={`mt-3 text-2xl font-bold tabular-nums ${balance >= 0 ? 'text-blue-900' : 'text-rose-700'}`}>{money(balance)}</div>
           <p className="mt-1 text-xs text-slate-500">Recebido menos despesas pagas</p>
         </article>
@@ -169,7 +226,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
 
       <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center gap-2"><div className="rounded-xl bg-blue-50 p-2 text-blue-700"><ReceiptText className="h-5 w-5" /></div><div><h2 className="font-bold text-[#0B1F3A]">Resumo do período</h2><p className="text-xs text-slate-500">Visão rápida do movimento</p></div></div>
+          <div className="mb-4 flex items-center gap-2"><div className="rounded-xl bg-blue-50 p-2 text-blue-700"><ReceiptText className="h-5 w-5" /></div><div><h2 className="font-bold text-[#0B1F3A]">{viewMode === 'general' ? 'Balanço geral' : 'Resumo do período'}</h2><p className="text-xs text-slate-500">Visão rápida do movimento</p></div></div>
           <div className="space-y-4">
             <div><div className="mb-1 flex justify-between text-xs"><span className="font-medium text-slate-600">Receita prevista</span><strong>{money(totalIncome)}</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, (totalIncome / Math.max(totalIncome, totalIncome + pendingExpenses, 1)) * 100)}%` }} /></div></div>
             <div><div className="mb-1 flex justify-between text-xs"><span className="font-medium text-slate-600">Recebimentos confirmados</span><strong className="text-emerald-700">{money(received)}</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, (received / Math.max(totalIncome, 1)) * 100)}%` }} /></div></div>
@@ -182,7 +239,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div><h2 className="font-bold text-[#0B1F3A]">Lançamentos do período</h2><p className="text-xs text-slate-500">Receitas vinculadas aos atendimentos e despesas avulsas.</p></div>
+            <div><h2 className="font-bold text-[#0B1F3A]">{viewMode === 'general' ? 'Todos os lançamentos' : 'Lançamentos do período'}</h2><p className="text-xs text-slate-500">Receitas vinculadas aos atendimentos e despesas avulsas. {viewMode === 'general' ? 'Exibindo todo o histórico financeiro disponível.' : 'Exibindo o mês selecionado.'}</p></div>
             <button type="button" onClick={() => { setError(''); setExpenseModal(true); }} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-900"><Plus className="h-4 w-4" /> Nova despesa</button>
           </div>
           {entries.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center"><CalendarDays className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-600">Nenhum lançamento neste período</p><p className="mt-1 text-xs text-slate-500">Registre o valor nos atendimentos ou adicione uma despesa.</p></div> : (
