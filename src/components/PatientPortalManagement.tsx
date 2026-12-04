@@ -47,6 +47,7 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
   const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [documentCategory, setDocumentCategory] = useState<string | null>(null);
 
   const patient = patients.find(p => p.id === patientId);
   const patientAssessments = useMemo(() => assessments.filter(a => a.patientId === patientId), [assessments, patientId]);
@@ -245,7 +246,21 @@ export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments
         </section>
         <section id="portal-documentos" className="scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex items-center gap-2"><FileText className="text-blue-700"/><div><h2 className="font-bold text-[#0B1F3A]">Documentos PDF</h2><p className="text-xs text-slate-500">A liberação de um PDF não libera os demais documentos do prontuário.</p></div></div>
-          {patientDocuments.length===0?<p className="text-sm text-slate-500">Nenhum PDF arquivado para este paciente.</p>:<div className="divide-y divide-slate-100">{patientDocuments.map(d=><label key={d.id} className="flex cursor-pointer items-center justify-between gap-3 py-3"><span className="min-w-0"><span className="block text-sm font-semibold">{d.title}</span><span className="text-xs text-slate-500">{DOCUMENT_TYPE_LABELS[d.documentType]} · {formatDatePtBr(d.documentDate)} · v{d.version}</span></span><input type="checkbox" checked={isShared('document',d.id)} disabled={busyId===d.id} onChange={e=>void toggleShare('document',d.id,e.target.checked)} className="h-5 w-5 accent-blue-700"/><span className="sr-only">Compartilhar documento</span></label>)}</div>}
+          {patientDocuments.length===0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Nenhum PDF arquivado para este paciente.</p> : (() => {
+            const groups = patientDocuments.reduce<Record<string, ClinicalDocumentRecord[]>>((acc, doc) => {
+              const category = DOCUMENT_TYPE_LABELS[doc.documentType] || 'Outros documentos';
+              (acc[category] ||= []).push(doc);
+              return acc;
+            }, {});
+            if (documentCategory && groups[documentCategory]) {
+              return <div>
+                <button type="button" onClick={() => setDocumentCategory(null)} className="mb-3 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-blue-700"><span aria-hidden="true">←</span> Todas as categorias</button>
+                <h3 className="mb-2 font-bold text-[#0B1F3A]">{documentCategory}</h3>
+                <div className="divide-y divide-slate-100">{groups[documentCategory].map(d=><label key={d.id} className="flex min-h-[68px] cursor-pointer items-center justify-between gap-3 py-3"><span className="min-w-0"><span className="block break-words text-sm font-semibold text-slate-800">{d.title}</span><span className="mt-1 block text-xs text-slate-500">{formatDatePtBr(d.documentDate)} · versão {d.version}</span></span><span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-500">{isShared('document',d.id)?'Liberado':'Privado'}<input type="checkbox" checked={isShared('document',d.id)} disabled={busyId===d.id} onChange={e=>void toggleShare('document',d.id,e.target.checked)} className="h-5 w-5 accent-blue-700"/></span></label>)}</div>
+              </div>;
+            }
+            return <div className="grid gap-3 sm:grid-cols-2">{Object.entries(groups).map(([category, docs])=><button key={category} type="button" onClick={()=>setDocumentCategory(category)} className="group flex min-h-[96px] items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-left transition hover:border-blue-300 hover:bg-blue-50/50"><span className="rounded-xl bg-cyan-50 p-3 text-cyan-700"><FileText size={21}/></span><span className="min-w-0 flex-1"><span className="block font-bold text-[#0B1F3A]">{category}</span><span className="mt-1 block text-xs text-slate-500">{docs.length} {docs.length===1?'documento':'documentos'}</span></span><ChevronRight size={18} className="shrink-0 text-slate-400 transition group-hover:translate-x-1"/></button>)}</div>;
+          })()}
         </section>
         <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500"><ShieldCheck size={16} className="shrink-0 text-emerald-600"/> Compartilhamento desativado por padrão. O paciente não tem permissão para editar registros clínicos. A remoção da seleção revoga imediatamente a visualização daquele registro.</p>
         {(['exercise','evolution','appointment','treatment_plan','reassessment'] as const).map((type) => {
