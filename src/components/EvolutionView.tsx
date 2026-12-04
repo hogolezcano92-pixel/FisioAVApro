@@ -265,6 +265,15 @@ export const EvolutionView: React.FC<EvolutionViewProps> = ({
           </div>
         </div>
 
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+            <div>
+              <label className="block text-xs font-semibold text-emerald-950 mb-1">Valor desta sessão (R$)</label>
+              <input type="number" min="0" step="0.01" value={evolution.sessionValue ?? ''} onChange={(e) => onChange({ ...evolution, sessionValue: e.target.value === '' ? null : Number(e.target.value) })} placeholder="Ex.: 150,00" className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm" />
+            </div>
+            <p className="text-[11px] leading-relaxed text-emerald-900">Opcional. Ao salvar uma evolução com valor informado, a sessão será vinculada ao Financeiro como A receber / Pendente. Se já existir lançamento para o atendimento, ele será atualizado, sem duplicar.</p>
+          </div>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Queixa Relatada na Sessão</label>
