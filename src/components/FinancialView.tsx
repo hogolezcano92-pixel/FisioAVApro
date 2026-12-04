@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2,
-  Clock3, CreditCard, Plus, ReceiptText, Trash2, TrendingDown, TrendingUp,
+  Clock3, Plus, ReceiptText, Trash2, TrendingDown, TrendingUp,
   Wallet, X,
 } from 'lucide-react';
 import { AppointmentRecord, FinancialExpense, PatientRecord } from '../types/clinical';
