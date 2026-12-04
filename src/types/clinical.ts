@@ -398,6 +398,7 @@ export interface ReassessmentRecord {
   newKineticDiagnosis: string;
   newTreatmentPlan: string;
   observations: string;
+  sessionValue?: number | null;
   createdAt?: string;
   updatedAt?: string;
 }
