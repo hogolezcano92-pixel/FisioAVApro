@@ -581,6 +581,7 @@ export interface AppointmentRecord {
   attendanceMode: string;
   status: AppointmentStatus;
   notes: string;
+  sessionValue?: number | null;
   createdAt: string;
   updatedAt: string;
 }
