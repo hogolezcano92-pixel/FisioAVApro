@@ -194,7 +194,7 @@ function mapFinancialSessionEntryFromDb(row: Record<string, unknown>): Financial
     id: String(row.id),
     userId: row.user_id ? String(row.user_id) : undefined,
     patientId: String(row.patient_id),
-    appointmentId: String(row.appointment_id),
+    appointmentId: row.appointment_id ? String(row.appointment_id) : null,
     sessionDate: String(row.session_date ?? ''),
     sessionTime: row.session_time ? String(row.session_time) : '',
     sessionValue: Number(row.session_value ?? 0),
@@ -947,7 +947,9 @@ export async function deleteAppointment(user: AuthSessionUser, id: string): Prom
     sessionMemoryStore = {
       ...sessionMemoryStore,
       appointments: sessionMemoryStore.appointments.filter((a) => a.id !== id),
-      sessionFinances: sessionMemoryStore.sessionFinances.filter((entry) => entry.appointmentId !== id),
+      sessionFinances: sessionMemoryStore.sessionFinances.map((entry) =>
+        entry.appointmentId === id ? { ...entry, appointmentId: null } : entry
+      ),
     };
     return;
   }
