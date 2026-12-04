@@ -9,6 +9,7 @@ import { CalendarView } from './components/CalendarView';
 import { DocumentPreviewModal } from './components/DocumentPreviewModal';
 import { DocumentsHubView } from './components/DocumentsHubView';
 import { EvolutionView } from './components/EvolutionView';
+import { FinancialView } from './components/FinancialView';
 import { InstrumentsLibraryView } from './components/InstrumentsLibraryView';
 import { MobileNav } from './components/MobileNav';
 import { PatientRecordView } from './components/PatientRecordView';
@@ -24,6 +25,7 @@ import {
   archiveClinicalPdf,
   ClinicalStoreSnapshot,
   deleteAppointment,
+  deleteFinancialExpense,
   deleteAssessmentRecord,
   deleteClinicalDocument,
   deleteEvolutionRecord,
@@ -34,6 +36,7 @@ import {
   getDocumentAccessUrl,
   loadClinicalSnapshot,
   saveAppointment,
+  saveFinancialExpense,
   savePatientExerciseLog,
   savePatientExercisePrescription,
   saveAssessmentRecord,
@@ -49,6 +52,7 @@ import {
   AuthSessionUser,
   ClinicalDocumentRecord,
   ClinicalDocumentType,
+  FinancialExpense,
   DailyEvolutionRecord,
   PatientRecord,
   ReassessmentComparisonItem,
@@ -166,6 +170,7 @@ export default function App() {
     documents: [],
     treatmentPlans: [],
     appointments: [],
+    expenses: [],
     exercisePrescriptions: [],
     exerciseLogs: [],
   });
@@ -970,6 +975,30 @@ export default function App() {
               }
               onBackToDashboard={() => handleNavigate({ type: 'dashboard' })}
               onRequestClear={() => setPendingConfirm({ type: 'evolution' })}
+            />
+          )}
+
+          {route.type === 'finance' && (
+            <FinancialView
+              appointments={snapshot.appointments}
+              expenses={snapshot.expenses}
+              patients={snapshot.patients}
+              onUpdateAppointment={async (appointment) => {
+                const saved = await saveAppointment(authUser, appointment);
+                await refreshSnapshot(authUser);
+                notify('success', saved.paymentStatus === 'pago' ? 'Recebimento atualizado.' : 'Pagamento reaberto como pendente.');
+              }}
+              onSaveExpense={async (expense) => {
+                await saveFinancialExpense(authUser, expense);
+                await refreshSnapshot(authUser);
+                notify('success', 'Despesa registrada no financeiro.');
+              }}
+              onDeleteExpense={async (id) => {
+                await deleteFinancialExpense(authUser, id);
+                await refreshSnapshot(authUser);
+                notify('success', 'Despesa excluída.');
+              }}
+              onBack={() => handleNavigate({ type: 'dashboard' })}
             />
           )}
 
