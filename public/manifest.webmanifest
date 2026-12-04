@@ -1,7 +1,7 @@
 {
-  "name": "FISIO ASSESSMENT PRO",
-  "short_name": "Fisio Assessment",
-  "description": "Avaliação fisioterapêutica multidisciplinar",
+  "name": "MATRIX HEALTH",
+  "short_name": "MATRIX HEALTH",
+  "description": "Tecnologia em saúde e movimento",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
