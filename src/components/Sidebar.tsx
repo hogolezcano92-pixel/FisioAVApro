@@ -226,6 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {specialtiesExpanded && (
+      <>
       <div className="px-4 pt-3 pb-2">
         <div className="flex items-center justify-between text-xs font-semibold text-slate-300 mb-2">
           <span>22 Especialidades</span>
@@ -269,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </div>
-
+      </>
       )}
 
       <div className="border-t border-white/10 px-3 py-2.5">
