@@ -48,14 +48,20 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
 
   const monthAppointments = useMemo(
     () => appointments.filter((appointment) =>
-      appointment.scheduledDate.startsWith(month) &&
+      (appointment.paymentStatus === 'pago'
+        ? (appointment.paymentReceivedAt || appointment.scheduledDate)
+        : appointment.scheduledDate).startsWith(month) &&
       appointment.status === 'realizado' &&
       Number(appointment.sessionValue || 0) > 0
     ),
     [appointments, month]
   );
   const monthExpenses = useMemo(
-    () => expenses.filter((expense) => (expense.dueDate || expense.createdAt.slice(0, 10)).startsWith(month)),
+    () => expenses.filter((expense) =>
+      (expense.paymentStatus === 'pago'
+        ? (expense.paidAt || expense.dueDate || expense.createdAt.slice(0, 10))
+        : (expense.dueDate || expense.createdAt.slice(0, 10))).startsWith(month)
+    ),
     [expenses, month]
   );
   const received = monthAppointments.filter((item) => item.paymentStatus === 'pago')
@@ -73,7 +79,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const entries = [
     ...monthAppointments.map((appointment) => ({
       id: appointment.id, kind: 'income' as const,
-      date: appointment.scheduledDate, title: patientNames.get(appointment.patientId) || 'Paciente',
+      date: appointment.paymentStatus === 'pago' ? (appointment.paymentReceivedAt || appointment.scheduledDate) : appointment.scheduledDate, title: patientNames.get(appointment.patientId) || 'Paciente',
       subtitle: `Sessão de fisioterapia · ${appointment.scheduledTime || '--:--'}`,
       amount: Number(appointment.sessionValue || 0),
       status: appointment.paymentStatus || 'pendente',
@@ -81,7 +87,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     })),
     ...monthExpenses.map((expense) => ({
       id: expense.id, kind: 'expense' as const,
-      date: expense.dueDate || expense.createdAt.slice(0, 10), title: expense.description,
+      date: expense.paymentStatus === 'pago' ? (expense.paidAt || expense.dueDate || expense.createdAt.slice(0, 10)) : (expense.dueDate || expense.createdAt.slice(0, 10)), title: expense.description,
       subtitle: expense.category, amount: expense.amount, status: expense.paymentStatus,
       expense,
     })),
