@@ -188,3 +188,139 @@
   }
   .menu-brand-wordmark { opacity: 1; transform: none; filter: none; }
 }
+
+
+/* Boas-vindas pós-autenticação — identidade FISIOAVAPRO */
+.auth-welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(17, 93, 132, .32), transparent 48%),
+    linear-gradient(145deg, #061426 0%, #0b1f3a 52%, #07172b 100%);
+  animation: authWelcomeFade 2.1s ease both;
+}
+.auth-welcome-glow {
+  position: absolute;
+  width: min(72vw, 440px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(72px);
+  pointer-events: none;
+}
+.auth-welcome-glow-one {
+  background: rgba(34, 211, 238, .13);
+  animation: authWelcomeGlow 2.1s ease-in-out both;
+}
+.auth-welcome-glow-two {
+  background: rgba(37, 99, 235, .13);
+  transform: translate(22%, 18%);
+  animation: authWelcomeGlow 2.1s ease-in-out .12s both reverse;
+}
+.auth-welcome-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px;
+  text-align: center;
+  animation: authWelcomeRise 1.15s cubic-bezier(.2,.75,.25,1) both;
+}
+.auth-welcome-orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 290px;
+  height: 116px;
+  border: 1px solid rgba(103, 232, 249, .18);
+  border-radius: 50%;
+  transform: translate(-50%, -76%) rotate(-12deg);
+  box-shadow: 0 0 34px rgba(34, 211, 238, .08), inset 0 0 24px rgba(34, 211, 238, .05);
+  animation: authWelcomeOrbit 1.8s ease-out both;
+}
+.auth-welcome-orbit-dot {
+  position: absolute;
+  top: 7px;
+  left: 22%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #a5f3fc;
+  box-shadow: 0 0 14px 4px rgba(103, 232, 249, .6);
+}
+.auth-welcome-wordmark {
+  position: relative;
+  z-index: 1;
+  color: #f0f9ff;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 8vw, 48px);
+  font-weight: 800;
+  letter-spacing: .035em;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #7dbbd1, 0 5px 18px rgba(0,0,0,.45), 0 0 28px rgba(103,232,249,.2);
+}
+.auth-welcome-wordmark span {
+  color: #67e8f9;
+  text-shadow: 0 1px 0 #d5fbff, 0 4px 15px rgba(34,211,238,.45);
+}
+.auth-welcome-rule {
+  width: 0;
+  height: 2px;
+  margin-top: 20px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, #67e8f9, #60a5fa, transparent);
+  box-shadow: 0 0 16px rgba(103,232,249,.55);
+  animation: authWelcomeRule .8s ease .35s forwards;
+}
+.auth-welcome-tagline {
+  margin-top: 15px;
+  color: #d8f5ff;
+  font-size: clamp(10px, 2.7vw, 13px);
+  font-weight: 600;
+  letter-spacing: .2em;
+  opacity: 0;
+  animation: authWelcomeText .65s ease .55s forwards;
+}
+.auth-welcome-caption {
+  margin-top: 13px;
+  color: rgba(191, 219, 254, .68);
+  font-size: 11px;
+  letter-spacing: .08em;
+  opacity: 0;
+  animation: authWelcomeText .65s ease .72s forwards;
+}
+@keyframes authWelcomeFade {
+  0%, 76% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes authWelcomeRise {
+  from { opacity: 0; transform: translateY(18px) scale(.94); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes authWelcomeRule {
+  to { width: min(68vw, 250px); }
+}
+@keyframes authWelcomeText {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes authWelcomeGlow {
+  from { opacity: 0; scale: .72; }
+  45% { opacity: 1; scale: 1.05; }
+  to { opacity: .45; scale: 1.18; }
+}
+@keyframes authWelcomeOrbit {
+  from { opacity: 0; transform: translate(-50%, -76%) rotate(-28deg) scale(.78); }
+  to { opacity: 1; transform: translate(-50%, -76%) rotate(-12deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-welcome-overlay, .auth-welcome-content, .auth-welcome-glow,
+  .auth-welcome-orbit, .auth-welcome-rule, .auth-welcome-tagline,
+  .auth-welcome-caption { animation: none !important; }
+  .auth-welcome-rule { width: min(68vw, 250px); }
+  .auth-welcome-tagline, .auth-welcome-caption { opacity: 1; }
+}
