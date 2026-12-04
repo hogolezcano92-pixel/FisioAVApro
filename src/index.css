@@ -183,7 +183,7 @@
   to { opacity: 1; transform: scale(1.12); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu-brand-wordmark, .menu-brand-aura, .menu-brand-particle, .menu-motion-glow {
+  .menu-brand-wordmark, .menu-brand-depth, .menu-brand-particle, .menu-motion-glow {
     animation: none !important;
   }
   .menu-brand-wordmark { opacity: 1; transform: none; filter: none; }
