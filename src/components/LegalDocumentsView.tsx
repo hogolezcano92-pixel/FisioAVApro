@@ -47,7 +47,8 @@ const today = () => new Date().toLocaleDateString('pt-BR');
 const isoDate = () => new Date().toISOString().slice(0, 10);
 const categoryLabel = (category: LegalCategory) => CATEGORIES.find((item) => item.id === category)?.label ?? 'Documento';
 const makeTemplate = (type: string, patient: PatientRecord | undefined, user: AuthSessionUser) => {
-  const professional = user.fullName || PROFESSIONAL_INFO.therapistName;
+  const rawProfessional = user.fullName || PROFESSIONAL_INFO.therapistName;
+  const professional = /^Dr\\.?\\s/i.test(rawProfessional) ? rawProfessional : `Dr. ${rawProfessional}`;
   const registration = user.crefito || PROFESSIONAL_INFO.crefito;
   const patientName = patient?.fullName || '[NOME COMPLETO DO CONTRATANTE/PACIENTE]';
   const cpf = patient?.cpf || '[CPF]';
@@ -172,9 +173,12 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
   const exportPdf = (doc: LegalDocument | null) => {
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const docTitle = doc?.title || title || 'Documento profissional';
-    const docContent = doc?.content || content;
+    const rawProfessionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
+    const professionalForPdf = /^Dr\\.?\\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
+    const docContent = (doc?.content || content).split(rawProfessionalName).join(professionalForPdf);
     const signature = doc?.signature_data_url || signatureData;
-    const professionalName = `Dr. ${user.fullName || PROFESSIONAL_INFO.therapistName}`;
+    const rawProfessionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
+    const professionalName = /^Dr\\.?\\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
     const registration = user.crefito || PROFESSIONAL_INFO.crefito;
     const email = user.email || '';
     const website = PROFESSIONAL_INFO.website.replace(/^https?:\/\//, '');
@@ -207,27 +211,23 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
       pdf.setFillColor(...gold);
       pdf.rect(0, 35, pageWidth, 1.5, 'F');
 
-      // Ícone vetorial de movimento humano, com referência visual à fisioterapia.
+      // Símbolo de fisioterapia: coluna vertebral estilizada com movimento e mobilidade.
       pdf.setFillColor(255, 255, 255);
       pdf.roundedRect(margin, 7, 21, 21, 4, 4, 'F');
       pdf.setFillColor(...blue);
       pdf.roundedRect(margin + 1.2, 8.2, 18.6, 18.6, 3.2, 3.2, 'F');
       pdf.setDrawColor(255, 255, 255);
-      pdf.setFillColor(255, 255, 255);
-      pdf.setLineWidth(1.45);
-      // Cabeça e tronco.
-      pdf.circle(margin + 10.5, 11.7, 1.8, 'F');
-      pdf.line(margin + 10.5, 14.1, margin + 10.5, 19.2);
-      // Braços em abertura e pernas em posição dinâmica.
-      pdf.line(margin + 10.5, 15.2, margin + 5.7, 17.6);
-      pdf.line(margin + 10.5, 15.2, margin + 15.3, 17.6);
-      pdf.line(margin + 10.5, 19.2, margin + 6.9, 24.2);
-      pdf.line(margin + 10.5, 19.2, margin + 14.1, 24.2);
-      // Pequenos pontos articulares reforçam a leitura de movimento corporal.
-      pdf.circle(margin + 5.7, 17.6, 0.65, 'F');
-      pdf.circle(margin + 15.3, 17.6, 0.65, 'F');
-      pdf.circle(margin + 6.9, 24.2, 0.65, 'F');
-      pdf.circle(margin + 14.1, 24.2, 0.65, 'F');
+      pdf.setLineWidth(1.15);
+      // Eixo central da coluna, com vértebras destacadas.
+      pdf.line(margin + 10.5, 10.5, margin + 10.5, 25);
+      [11.2, 13.5, 15.8, 18.1, 20.4, 22.7, 24.2].forEach((y, index) => {
+        const offset = index % 2 === 0 ? -0.9 : 0.9;
+        pdf.ellipse(margin + 10.5 + offset, y, 1.65, 0.95, 'F');
+      });
+      // Arcos laterais representam mobilidade, reabilitação e amplitude de movimento.
+      pdf.setLineWidth(0.9);
+      pdf.arc(margin + 10.5, 17, 7.1, 7.1, 205, 285);
+      pdf.arc(margin + 10.5, 17, 7.1, 7.1, 25, 105);
 
       pdf.setTextColor(255, 255, 255);
       pdf.setFont('helvetica', 'bold');
