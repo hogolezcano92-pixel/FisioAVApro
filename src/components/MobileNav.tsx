@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  Scale,
   Share2,
   Stethoscope,
   Users,
@@ -181,6 +182,16 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   Documentos
                 </span>
                 <span className="font-mono text-xs">{documentsCount}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateAndClose({ type: 'legal-documents' })}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                  route.type === 'legal-documents' ? 'bg-[#1D4ED8] text-white' : 'text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                <Scale className="h-4 w-4" />
+                Documentos Jurídicos
               </button>
               <button
                 type="button"
