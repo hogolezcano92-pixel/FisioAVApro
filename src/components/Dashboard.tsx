@@ -315,7 +315,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <h2 className="font-display text-base font-bold text-[#0B1F3A]">Acesso rápido</h2>
               <p className="text-xs text-slate-500">Suas principais ferramentas clínicas em um só lugar.</p>
             </div>
-            <span className="text-[11px] font-medium text-slate-400">6 ferramentas</span>
+            <span className="text-[11px] font-medium text-slate-400">7 ferramentas</span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <button
@@ -396,6 +396,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="mt-4 min-w-0">
                 <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Documentos</span>
                 <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Relatórios, fichas e PDFs</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'legal-documents' })}
+              aria-label="Abrir documentos jurídicos"
+              className="group flex min-h-[142px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:min-h-[154px] sm:p-5"
+            >
+              <div className="flex w-full items-start justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 transition-colors group-hover:bg-indigo-600 group-hover:text-white sm:h-11 sm:w-11"><FileText className="h-5 w-5" /></span>
+                <ArrowRight className="mt-1 h-4 w-4 text-slate-300 transition-all group-hover:translate-x-1 group-hover:text-indigo-600" />
+              </div>
+              <div className="mt-4 min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0B1F3A] sm:text-base">Documentos Jurídicos</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 sm:text-xs">Contratos, termos e assinaturas</span>
               </div>
             </button>
 
