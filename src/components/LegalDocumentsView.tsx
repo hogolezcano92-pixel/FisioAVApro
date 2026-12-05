@@ -173,9 +173,9 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
   const exportPdf = (doc: LegalDocument | null) => {
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const docTitle = doc?.title || title || 'Documento profissional';
-    const rawProfessionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
-    const professionalForPdf = /^Dr\.?\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
-    const docContent = (doc?.content || content).split(rawProfessionalName).join(professionalForPdf);
+    const documentProfessionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
+    const professionalForPdf = /^Dr\.?\s/i.test(documentProfessionalName) ? documentProfessionalName : `Dr. ${documentProfessionalName}`;
+    const docContent = (doc?.content || content).split(documentProfessionalName).join(professionalForPdf);
     const signature = doc?.signature_data_url || signatureData;
     const rawProfessionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
     const professionalName = /^Dr\.?\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
@@ -224,10 +224,12 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
         const offset = index % 2 === 0 ? -0.9 : 0.9;
         pdf.ellipse(margin + 10.5 + offset, y, 1.65, 0.95, 'F');
       });
-      // Arcos laterais representam mobilidade, reabilitação e amplitude de movimento.
+      // Traços laterais sugerem mobilidade e amplitude de movimento.
       pdf.setLineWidth(0.9);
-      pdf.arc(margin + 10.5, 17, 7.1, 7.1, 205, 285);
-      pdf.arc(margin + 10.5, 17, 7.1, 7.1, 25, 105);
+      pdf.line(margin + 4.8, 13.2, margin + 3.9, 17);
+      pdf.line(margin + 3.9, 17, margin + 4.8, 20.8);
+      pdf.line(margin + 16.2, 13.2, margin + 17.1, 17);
+      pdf.line(margin + 17.1, 17, margin + 16.2, 20.8);
 
       pdf.setTextColor(255, 255, 255);
       pdf.setFont('helvetica', 'bold');
