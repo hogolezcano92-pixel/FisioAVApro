@@ -8,6 +8,7 @@ import { Dashboard } from './components/Dashboard';
 import { CalendarView } from './components/CalendarView';
 import { DocumentPreviewModal } from './components/DocumentPreviewModal';
 import { DocumentsHubView } from './components/DocumentsHubView';
+import { LegalDocumentsView } from './components/LegalDocumentsView';
 import { EvolutionView } from './components/EvolutionView';
 import { FinancialView } from './components/FinancialView';
 import { InstrumentsLibraryView } from './components/InstrumentsLibraryView';
@@ -1124,6 +1125,14 @@ export default function App() {
                 handleNavigate({ type: 'patient-record', patientId })
               }
               onBackToDashboard={() => handleNavigate({ type: 'dashboard' })}
+            />
+          )}
+
+          {route.type === 'legal-documents' && (
+            <LegalDocumentsView
+              user={authUser}
+              patients={snapshot.patients}
+              onBack={() => handleNavigate({ type: 'dashboard' })}
             />
           )}
 
