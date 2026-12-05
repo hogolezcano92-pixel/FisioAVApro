@@ -170,32 +170,178 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
     else setDocuments((current) => current.filter((item) => item.id !== doc.id));
   };
   const exportPdf = (doc: LegalDocument | null) => {
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const docTitle = doc?.title || title || 'Documento profissional';
     const docContent = doc?.content || content;
     const signature = doc?.signature_data_url || signatureData;
-    const margin = 18; const pageWidth = pdf.internal.pageSize.getWidth();
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(15);
-    pdf.text(docTitle, margin, 22, { maxWidth: pageWidth - margin * 2 });
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9);
-    pdf.text(`${categoryLabel(doc?.category || category)} • ${today()}`, margin, 31);
-    pdf.setDrawColor(210); pdf.line(margin, 35, pageWidth - margin, 35);
-    pdf.setFontSize(10);
-    const lines = pdf.splitTextToSize(docContent, pageWidth - margin * 2);
-    let y = 44;
-    lines.forEach((line: string) => {
-      if (y > 270) { pdf.addPage(); y = 20; }
-      pdf.text(line, margin, y); y += 5;
+    const professionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
+    const registration = user.crefito || PROFESSIONAL_INFO.crefito;
+    const email = user.email || '';
+    const website = PROFESSIONAL_INFO.website.replace(/^https?:\/\//, '');
+    const instagram = PROFESSIONAL_INFO.instagram;
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 19;
+    const bodyWidth = pageWidth - margin * 2;
+    const navy: [number, number, number] = [11, 31, 58];
+    const blue: [number, number, number] = [29, 78, 216];
+    const gold: [number, number, number] = [194, 154, 79];
+    const muted: [number, number, number] = [100, 116, 139];
+    const pale: [number, number, number] = [238, 243, 249];
+    const lineHeight = 5.1;
+    const bodyTop = 53;
+    const bodyBottom = 265;
+
+    pdf.setProperties({
+      title: docTitle,
+      subject: categoryLabel(doc?.category || category),
+      author: professionalName,
+      creator: 'FisioAVApro',
+      keywords: 'Fisioterapia, documento profissional, FisioAVApro',
     });
+
+    // Área editorial do documento: marca vetorial, sem depender de imagens externas.
+    const drawPageChrome = (pageNumber: number, totalPages: number) => {
+      pdf.setFillColor(...navy);
+      pdf.rect(0, 0, pageWidth, 35, 'F');
+      pdf.setFillColor(...gold);
+      pdf.rect(0, 35, pageWidth, 1.5, 'F');
+
+      // Símbolo vetorial exclusivo FisioAVApro.
+      pdf.setFillColor(255, 255, 255);
+      pdf.roundedRect(margin, 7, 21, 21, 4, 4, 'F');
+      pdf.setFillColor(...blue);
+      pdf.roundedRect(margin + 1.2, 8.2, 18.6, 18.6, 3.2, 3.2, 'F');
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(11);
+      pdf.text('FA', margin + 10.5, 20.2, { align: 'center' });
+
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(14);
+      pdf.text('FISIOAVAPRO', margin + 27, 15);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.7);
+      pdf.setTextColor(215, 225, 239);
+      pdf.text('GESTÃO E DOCUMENTAÇÃO EM FISIOTERAPIA', margin + 27, 21);
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(7);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text('DOCUMENTO PROFISSIONAL', pageWidth - margin, 13, { align: 'right' });
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(215, 225, 239);
+      pdf.text(categoryLabel(doc?.category || category).toLocaleUpperCase('pt-BR'), pageWidth - margin, 19, { align: 'right' });
+
+      // Identificação profissional repetida em todas as páginas.
+      pdf.setTextColor(...navy);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8.2);
+      pdf.text(professionalName, margin, 43);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7.2);
+      pdf.setTextColor(...muted);
+      pdf.text(registration, margin, 47);
+      pdf.text(today(), pageWidth - margin, 43, { align: 'right' });
+      pdf.setDrawColor(...pale);
+      pdf.setLineWidth(0.35);
+      pdf.line(margin, 49, pageWidth - margin, 49);
+
+      // Rodapé institucional e paginação.
+      pdf.setDrawColor(...pale);
+      pdf.setLineWidth(0.4);
+      pdf.line(margin, 277, pageWidth - margin, 277);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(7);
+      pdf.setTextColor(...navy);
+      pdf.text(professionalName, margin, 283);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.2);
+      pdf.setTextColor(...muted);
+      const contactLine = [registration, email, website, instagram].filter(Boolean).join('  •  ');
+      const contactLines = pdf.splitTextToSize(contactLine, bodyWidth - 18);
+      pdf.text(contactLines.slice(0, 2), margin, 287);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(7);
+      pdf.setTextColor(...blue);
+      pdf.text(`${pageNumber}/${totalPages}`, pageWidth - margin, 287, { align: 'right' });
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(5.8);
+      pdf.setTextColor(...muted);
+      pdf.text('Documento emitido pelo FisioAVApro', pageWidth - margin, 291, { align: 'right' });
+    };
+
+    // Título em bloco editorial, com quebra automática para títulos extensos.
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(15);
+    pdf.setTextColor(...navy);
+    const titleLines = pdf.splitTextToSize(docTitle, bodyWidth);
+    let y = bodyTop;
+    titleLines.forEach((line: string) => {
+      if (y > bodyBottom) { pdf.addPage(); y = bodyTop; }
+      pdf.text(line, margin, y);
+      y += 7;
+    });
+    pdf.setFillColor(...gold);
+    pdf.roundedRect(margin, y - 1, 17, 1.1, 0.5, 0.5, 'F');
+    y += 6;
+
+    // Conteúdo com espaçamento entre parágrafos e quebra segura entre páginas.
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(45, 55, 72);
+    const paragraphs = docContent.replace(/\r/g, '').split('\n');
+    paragraphs.forEach((paragraph) => {
+      if (!paragraph.trim()) {
+        y += 2.8;
+        return;
+      }
+      const isSection = /^\s*(\d+[.)]|[A-ZÁÉÍÓÚÃÕÇ][A-ZÁÉÍÓÚÃÕÇ\s/]{3,}:?)\s*$/.test(paragraph.trim()) ||
+        /^\s*(OBJETO|VIGÊNCIA|RESPONSABILIDADES|DISPOSIÇÕES|FINALIDADES|COMPARTILHAMENTO|SEGURANÇA|DIREITOS|PLANO DE ATENDIMENTO|VALORES E PAGAMENTO)/i.test(paragraph.trim());
+      if (isSection) {
+        y += 1.5;
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(...navy);
+      } else {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(45, 55, 72);
+      }
+      const lines = pdf.splitTextToSize(paragraph, bodyWidth);
+      lines.forEach((line: string) => {
+        if (y > bodyBottom) {
+          pdf.addPage();
+          y = bodyTop;
+        }
+        pdf.text(line, margin, y);
+        y += lineHeight;
+      });
+      if (isSection) pdf.setFont('helvetica', 'normal');
+    });
+
     if (signature) {
-      if (y > 235) { pdf.addPage(); y = 20; }
-      pdf.setFont('helvetica', 'bold'); pdf.text('Assinatura eletrônica registrada', margin, y + 8);
-      try { pdf.addImage(signature, 'PNG', margin, y + 12, 55, 22); } catch { /* keep the document even if an image is unavailable */ }
-      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
-      pdf.text(`Signatário: ${doc?.signer_name || signerName || 'Não informado'} • ${doc?.signed_at ? new Date(doc.signed_at).toLocaleString('pt-BR') : today()}`, margin, y + 40);
+      if (y > bodyBottom - 38) { pdf.addPage(); y = bodyTop; }
+      y += 5;
+      pdf.setFillColor(247, 249, 252);
+      pdf.roundedRect(margin, y, bodyWidth, 34, 2, 2, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8);
+      pdf.setTextColor(...navy);
+      pdf.text('ASSINATURA ELETRÔNICA REGISTRADA', margin + 4, y + 6);
+      try { pdf.addImage(signature, 'PNG', margin + 4, y + 9, 45, 18); } catch { /* mantém o documento mesmo se a imagem não puder ser incorporada */ }
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(...muted);
+      pdf.text(`Signatário: ${doc?.signer_name || signerName || 'Não informado'}`, margin + 55, y + 15);
+      pdf.text(`Registro: ${doc?.signed_at ? new Date(doc.signed_at).toLocaleString('pt-BR') : today()}`, margin + 55, y + 21);
     }
-    pdf.setFontSize(8); pdf.setTextColor(100);
-    pdf.text(`Profissional: ${user.fullName || PROFESSIONAL_INFO.therapistName} • ${user.crefito || PROFESSIONAL_INFO.crefito}`, margin, 287);
+
+    const totalPages = pdf.getNumberOfPages();
+    for (let page = 1; page <= totalPages; page += 1) {
+      pdf.setPage(page);
+      drawPageChrome(page, totalPages);
+    }
     pdf.save(`${docTitle.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`);
   };
 
