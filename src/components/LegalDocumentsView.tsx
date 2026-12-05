@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, FileSignature, FileText, Plus, Search, ShieldCheck, PenLine,
-  Download, Trash2, X, Save, UserRound, CalendarDays, Scale, CheckCircle2,
+  Download, Trash2, X, Save, CalendarDays, Scale,
   Clock3, AlertCircle, FileCheck2, BriefcaseBusiness, LockKeyhole,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -174,7 +174,6 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
     const docTitle = doc?.title || title || 'Documento profissional';
     const docContent = doc?.content || content;
     const signature = doc?.signature_data_url || signatureData;
-    const status = doc?.status || 'rascunho';
     const margin = 18; const pageWidth = pdf.internal.pageSize.getWidth();
     pdf.setFont('helvetica', 'bold'); pdf.setFontSize(15);
     pdf.text(docTitle, margin, 22, { maxWidth: pageWidth - margin * 2 });
@@ -254,6 +253,17 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
         </div>
       </header>
 
+      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0B1F3A]"><ShieldCheck className="h-5 w-5" /></span>
+          <div><h2 className="text-sm font-bold text-[#0B1F3A]">Referências profissionais e regulatórias</h2><p className="mt-1 text-xs leading-5 text-slate-500">Identificação regional CREFITO-3 e conselho federal COFFITO. Consulte as normas vigentes antes de emitir documentos.</p><p className="mt-1 text-[11px] text-slate-500">Código de Ética • prontuário e guarda documental • publicidade profissional • registro e identificação.</p></div>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2 text-xs font-semibold">
+          <a href="https://www.crefito3.org.br/" target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-200 px-3 py-2 text-blue-700 hover:bg-blue-50">CREFITO-3 ↗</a>
+          <a href="https://www.coffito.gov.br/" target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-200 px-3 py-2 text-blue-700 hover:bg-blue-50">COFFITO ↗</a>
+        </div>
+      </section>
+
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {CATEGORIES.map((item) => {
           const Icon = item.icon; const count = documents.filter((doc) => doc.category === item.id).length;
@@ -293,6 +303,7 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
             <div className="rounded-xl bg-slate-50 p-4"><h3 className="text-xs font-bold text-[#0B1F3A]">Identificação profissional</h3><p className="mt-2 text-xs leading-5 text-slate-600">{user.fullName || PROFESSIONAL_INFO.therapistName}<br />{user.crefito || PROFESSIONAL_INFO.crefito}</p><p className="mt-2 text-[10px] leading-4 text-slate-400">Confirme seus dados e a situação cadastral junto ao conselho antes de emitir o documento.</p></div>
             <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"><div className="flex items-center gap-2 text-blue-800"><ShieldCheck className="h-4 w-4" /><h3 className="text-xs font-bold">Assinatura eletrônica</h3></div><p className="mt-2 text-[11px] leading-5 text-blue-900/70">Registre assinatura manuscrita na tela, nome do signatário e data/hora. Para assinatura avançada ou qualificada, utilize um provedor especializado.</p><button onClick={openSignature} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-100"><PenLine className="h-4 w-4" /> Assinar documento</button>{signatureData && <p className="mt-2 text-[10px] font-semibold text-emerald-700">Assinatura preparada para registro</p>}</div>
             <button onClick={() => exportPdf(null)} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Download className="h-4 w-4" /> Prévia / exportar PDF</button>
+            <button onClick={() => void saveDocument('pendente_assinatura')} disabled={saving} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"><Clock3 className="h-4 w-4" />Salvar como pendente de assinatura</button>
             <button disabled={saving} onClick={() => void saveDocument('rascunho')} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0B1F3A] px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"><Save className="h-4 w-4" />{saving ? 'Salvando...' : 'Salvar rascunho'}</button>
             <p className="text-[10px] leading-4 text-slate-400">Os documentos ficam privados na sua conta profissional, protegidos por políticas de acesso do banco de dados.</p>
           </aside>
