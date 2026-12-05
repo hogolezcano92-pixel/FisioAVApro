@@ -10,6 +10,7 @@ import {
   LogOut,
   Search,
   Settings,
+  Scale,
   Share2,
   Stethoscope,
   Users,
@@ -30,6 +31,7 @@ export type ActiveRoute =
   | { type: 'reassessment' }
   | { type: 'evolution' }
   | { type: 'documents' }
+  | { type: 'legal-documents' }
   | { type: 'finance' }
   | { type: 'library' }
   | { type: 'settings' };
@@ -184,6 +186,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="truncate">Documentos</span>
           </span>
           <span className="font-mono text-[11px] text-slate-300 tabular-nums">{documentsCount}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate({ type: 'legal-documents' })}
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+            route.type === 'legal-documents'
+              ? 'bg-[#1D4ED8] text-white'
+              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <Scale className="h-4 w-4 shrink-0" />
+          <span className="truncate">Documentos Jurídicos</span>
         </button>
 
         <button
