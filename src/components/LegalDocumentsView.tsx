@@ -48,7 +48,7 @@ const isoDate = () => new Date().toISOString().slice(0, 10);
 const categoryLabel = (category: LegalCategory) => CATEGORIES.find((item) => item.id === category)?.label ?? 'Documento';
 const makeTemplate = (type: string, patient: PatientRecord | undefined, user: AuthSessionUser) => {
   const rawProfessional = user.fullName || PROFESSIONAL_INFO.therapistName;
-  const professional = /^Dr\\.?\\s/i.test(rawProfessional) ? rawProfessional : `Dr. ${rawProfessional}`;
+  const professional = /^Dr\.?\s/i.test(rawProfessional) ? rawProfessional : `Dr. ${rawProfessional}`;
   const registration = user.crefito || PROFESSIONAL_INFO.crefito;
   const patientName = patient?.fullName || '[NOME COMPLETO DO CONTRATANTE/PACIENTE]';
   const cpf = patient?.cpf || '[CPF]';
@@ -174,11 +174,11 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const docTitle = doc?.title || title || 'Documento profissional';
     const rawProfessionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
-    const professionalForPdf = /^Dr\\.?\\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
+    const professionalForPdf = /^Dr\.?\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
     const docContent = (doc?.content || content).split(rawProfessionalName).join(professionalForPdf);
     const signature = doc?.signature_data_url || signatureData;
     const rawProfessionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
-    const professionalName = /^Dr\\.?\\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
+    const professionalName = /^Dr\.?\s/i.test(rawProfessionalName) ? rawProfessionalName : `Dr. ${rawProfessionalName}`;
     const registration = user.crefito || PROFESSIONAL_INFO.crefito;
     const email = user.email || '';
     const website = PROFESSIONAL_INFO.website.replace(/^https?:\/\//, '');
