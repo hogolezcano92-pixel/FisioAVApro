@@ -211,25 +211,9 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
       pdf.setFillColor(...gold);
       pdf.rect(0, 35, pageWidth, 1.5, 'F');
 
-      // Símbolo de fisioterapia: coluna vertebral estilizada com movimento e mobilidade.
-      pdf.setFillColor(255, 255, 255);
-      pdf.roundedRect(margin, 7, 21, 21, 4, 4, 'F');
-      pdf.setFillColor(...blue);
-      pdf.roundedRect(margin + 1.2, 8.2, 18.6, 18.6, 3.2, 3.2, 'F');
-      pdf.setDrawColor(255, 255, 255);
-      pdf.setLineWidth(1.15);
-      // Eixo central da coluna, com vértebras destacadas.
-      pdf.line(margin + 10.5, 10.5, margin + 10.5, 25);
-      [11.2, 13.5, 15.8, 18.1, 20.4, 22.7, 24.2].forEach((y, index) => {
-        const offset = index % 2 === 0 ? -0.9 : 0.9;
-        pdf.ellipse(margin + 10.5 + offset, y, 1.65, 0.95, 'F');
-      });
-      // Traços laterais sugerem mobilidade e amplitude de movimento.
-      pdf.setLineWidth(0.9);
-      pdf.line(margin + 4.8, 13.2, margin + 3.9, 17);
-      pdf.line(margin + 3.9, 17, margin + 4.8, 20.8);
-      pdf.line(margin + 16.2, 13.2, margin + 17.1, 17);
-      pdf.line(margin + 17.1, 17, margin + 16.2, 20.8);
+      // Marca 3D: figura anatômica com coluna vertebral iluminada, incorporada em Base64.
+      const physiotherapyLogoBase64 = 'data:image/jpeg;base64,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';
+      pdf.addImage(physiotherapyLogoBase64, 'JPEG', margin, 5.5, 24, 24, undefined, 'FAST');
 
       pdf.setTextColor(255, 255, 255);
       pdf.setFont('helvetica', 'bold');
