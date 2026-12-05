@@ -241,7 +241,7 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
             <h1 className="text-2xl font-bold tracking-tight text-[#0B1F3A] sm:text-3xl">Documentos Jurídicos</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Crie, personalize, assine e organize contratos, termos e documentos profissionais em um só lugar.</p>
           </div>
-          <button type="button" onClick={() => openNew()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"><Plus className="h-4 w-4" /> Novo documento</button>
+          <button type="button" onClick={() => openNew(categoryFilter === 'todos' ? undefined : categoryFilter)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"><Plus className="h-4 w-4" /> Novo documento</button>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
