@@ -174,7 +174,7 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
     const docTitle = doc?.title || title || 'Documento profissional';
     const docContent = doc?.content || content;
     const signature = doc?.signature_data_url || signatureData;
-    const professionalName = user.fullName || PROFESSIONAL_INFO.therapistName;
+    const professionalName = `Dr. ${user.fullName || PROFESSIONAL_INFO.therapistName}`;
     const registration = user.crefito || PROFESSIONAL_INFO.crefito;
     const email = user.email || '';
     const website = PROFESSIONAL_INFO.website.replace(/^https?:\/\//, '');
@@ -207,15 +207,27 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
       pdf.setFillColor(...gold);
       pdf.rect(0, 35, pageWidth, 1.5, 'F');
 
-      // Símbolo vetorial exclusivo FisioAVApro.
+      // Ícone vetorial de movimento humano, com referência visual à fisioterapia.
       pdf.setFillColor(255, 255, 255);
       pdf.roundedRect(margin, 7, 21, 21, 4, 4, 'F');
       pdf.setFillColor(...blue);
       pdf.roundedRect(margin + 1.2, 8.2, 18.6, 18.6, 3.2, 3.2, 'F');
-      pdf.setTextColor(255, 255, 255);
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(11);
-      pdf.text('FA', margin + 10.5, 20.2, { align: 'center' });
+      pdf.setDrawColor(255, 255, 255);
+      pdf.setFillColor(255, 255, 255);
+      pdf.setLineWidth(1.45);
+      // Cabeça e tronco.
+      pdf.circle(margin + 10.5, 11.7, 1.8, 'F');
+      pdf.line(margin + 10.5, 14.1, margin + 10.5, 19.2);
+      // Braços em abertura e pernas em posição dinâmica.
+      pdf.line(margin + 10.5, 15.2, margin + 5.7, 17.6);
+      pdf.line(margin + 10.5, 15.2, margin + 15.3, 17.6);
+      pdf.line(margin + 10.5, 19.2, margin + 6.9, 24.2);
+      pdf.line(margin + 10.5, 19.2, margin + 14.1, 24.2);
+      // Pequenos pontos articulares reforçam a leitura de movimento corporal.
+      pdf.circle(margin + 5.7, 17.6, 0.65, 'F');
+      pdf.circle(margin + 15.3, 17.6, 0.65, 'F');
+      pdf.circle(margin + 6.9, 24.2, 0.65, 'F');
+      pdf.circle(margin + 14.1, 24.2, 0.65, 'F');
 
       pdf.setTextColor(255, 255, 255);
       pdf.setFont('helvetica', 'bold');
@@ -249,7 +261,7 @@ export const LegalDocumentsView: React.FC<LegalDocumentsViewProps> = ({ user, pa
       pdf.setLineWidth(0.35);
       pdf.line(margin, 49, pageWidth - margin, 49);
 
-      // Rodapé institucional e paginação.
+      // Rodapé exclusivo do profissional: não inclui nome, e-mail ou qualquer dado do paciente.
       pdf.setDrawColor(...pale);
       pdf.setLineWidth(0.4);
       pdf.line(margin, 277, pageWidth - margin, 277);
