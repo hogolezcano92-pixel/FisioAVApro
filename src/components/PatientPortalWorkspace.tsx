@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, CalendarDays, CheckCircle2, ClipboardList, FileText, MessageCircle, Send, ShieldCheck, Clock3, Dumbbell, Home, RefreshCw, ArrowRight, ArrowLeft, ClipboardCheck, Stethoscope, FileDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { NotificationsBell } from './NotificationsBell';
 import { AccountDeletionRequest } from './AccountDeletionRequest';
 import { EXERCISE_ATLAS } from '../assets/exerciseAtlas';
 import { BELL_EXERCISE_IMAGES } from '../assets/bellExerciseImages';
@@ -153,6 +154,7 @@ export const PatientPortalWorkspace:React.FC<{patientId:string;patientName:strin
     ['inicio','Início',<Home size={16}/>],['agenda','Agenda',<CalendarDays size={16}/>],['exercicios','Meus exercícios',<Dumbbell size={16}/>],['evolucao','Minha evolução',<Activity size={16}/>],['documentos','Avaliações e docs.',<FileText size={16}/>],['mensagens','Mensagens',<MessageCircle size={16}/>]
   ];
   return <div className="space-y-5">
+    <div className="flex justify-end"><NotificationsBell onOpenNotification={(item) => setTab(item.notification_type === 'message' ? 'mensagens' : 'documentos')} /></div>
     <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#07182D] via-[#0B2B50] to-[#1D4ED8] p-6 text-white shadow-xl shadow-blue-950/10 sm:p-8"><div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full border-[28px] border-white/5"/><div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-cyan-300/10 blur-3xl"/><div className="relative flex flex-wrap items-center justify-between gap-4"><div><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-blue-100"><ShieldCheck size={14}/> ACOMPANHAMENTO INDIVIDUAL</div><p className="text-sm text-blue-100">Olá, seja bem-vindo(a)!</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{patientName}</h1><p className="mt-2 max-w-xl text-sm leading-relaxed text-blue-100/90">Aqui você acompanha sua evolução, consulta seus exercícios e encontra as informações compartilhadas pelo seu fisioterapeuta.</p></div><div className="hidden h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-inner sm:flex"><Activity className="h-8 w-8 text-cyan-100"/></div></div></section>
     <section className="rounded-3xl border border-slate-200/80 bg-white/90 p-3 shadow-[0_12px_35px_-25px_rgba(15,35,65,0.35)] sm:p-4">
       <div className="mb-3 flex items-center justify-between px-1"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">Seu espaço</p><h2 className="mt-0.5 text-base font-bold text-[#0B1F3A]">O que deseja consultar?</h2></div><span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">Menu do paciente</span></div>
