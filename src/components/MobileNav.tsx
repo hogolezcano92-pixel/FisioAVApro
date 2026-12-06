@@ -20,6 +20,7 @@ import { SPECIALTIES } from '../data/specialties';
 import { AuthSessionUser, SpecialtyId } from '../types/clinical';
 import { PROFESSIONAL_INFO } from '../utils/calculations';
 import { Logo } from './Logo';
+import { NotificationsBell } from './NotificationsBell';
 import { ActiveRoute } from './Sidebar';
 
 interface MobileNavProps {
@@ -30,6 +31,7 @@ interface MobileNavProps {
   documentsCount: number;
   user: AuthSessionUser;
   onSignOut: () => void;
+  onOpenNotification: (patientId: string) => void;
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({
@@ -40,6 +42,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   documentsCount,
   user,
   onSignOut,
+  onOpenNotification,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [specialtiesExpanded, setSpecialtiesExpanded] = useState(false);
@@ -60,15 +63,18 @@ export const MobileNav: React.FC<MobileNavProps> = ({
           <Logo compact darkSurface />
         </button>
 
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/20 min-h-[40px]"
-          aria-label="Abrir menu de navegação"
-        >
-          <Menu className="h-4 w-4" />
-          <span>Menu</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <NotificationsBell onOpenNotification={(item) => onOpenNotification(item.patient_id)} />
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/20 min-h-[40px]"
+            aria-label="Abrir menu de navegação"
+          >
+            <Menu className="h-4 w-4" />
+            <span>Menu</span>
+          </button>
+        </div>
       </header>
 
       {drawerOpen && (
