@@ -797,11 +797,8 @@ export default function App() {
           documentsCount={snapshot.documents.length}
           user={authUser}
           onSignOut={handleSignOut}
+          onOpenNotification={(patientId) => { setPortalPatientFocus(patientId); handleNavigate({ type: 'patient-portal' }); }}
         />
-
-        <div className="flex justify-end px-4 pt-3 sm:px-6">
-          <NotificationsBell onOpenNotification={(item) => { setPortalPatientFocus(item.patient_id); handleNavigate({ type: 'patient-portal' }); }} />
-        </div>
         <main className="flex-1 pb-12">
           {route.type === 'dashboard' && (
             <Dashboard
