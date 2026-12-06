@@ -180,6 +180,7 @@ export default function App() {
   });
 
   const [route, setRoute] = useState<ActiveRoute>({ type: 'dashboard' });
+  const [portalPatientFocus, setPortalPatientFocus] = useState<string | undefined>(undefined);
 
   useLayoutEffect(() => {
     if (route.type === 'patient-record') {
@@ -799,7 +800,7 @@ export default function App() {
         />
 
         <div className="flex justify-end px-4 pt-3 sm:px-6">
-          <NotificationsBell onOpenNotification={() => handleNavigate({ type: 'patient-portal' })} />
+          <NotificationsBell onOpenNotification={(item) => { setPortalPatientFocus(item.patient_id); handleNavigate({ type: 'patient-portal' }); }} />
         </div>
         <main className="flex-1 pb-12">
           {route.type === 'dashboard' && (
@@ -880,6 +881,7 @@ export default function App() {
               patients={snapshot.patients}
               assessments={snapshot.assessments}
               documents={snapshot.documents}
+              initialPatientId={portalPatientFocus}
               onBack={() => handleNavigate({ type: 'dashboard' })}
             />
           )}
