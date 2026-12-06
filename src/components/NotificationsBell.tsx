@@ -103,7 +103,7 @@ export const NotificationsBell: React.FC<Props> = ({ onOpenNotification }) => {
   if (!userId) return null;
 
   return (
-    <div className="relative z-40">
+    <div className="relative z-[80]">
       <button type="button" onClick={() => setOpen(value => !value)}
         aria-label={unreadCount ? `Notificações: ${unreadCount} não lidas` : 'Notificações'}
         aria-expanded={open}
@@ -112,8 +112,8 @@ export const NotificationsBell: React.FC<Props> = ({ onOpenNotification }) => {
         {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
       {open && <>
-        <button aria-label="Fechar notificações" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)}/>
-        <section className="absolute right-0 top-14 z-50 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <button aria-label="Fechar notificações" className="fixed inset-0 z-[81] cursor-default" onClick={() => setOpen(false)}/>
+        <section className="fixed right-3 top-[4.5rem] z-[82] w-[min(390px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:right-0 sm:top-14 sm:w-[min(92vw,390px)]">
           <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div><h2 className="font-bold text-[#0B1F3A]">Notificações</h2><p className="text-xs text-slate-500">{unreadCount} não lida(s)</p></div>
             <div className="flex items-center gap-2">
