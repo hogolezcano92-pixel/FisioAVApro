@@ -5,6 +5,7 @@ import { AuthGate } from './components/AuthGate';
 import { PasswordRecoveryPage } from './components/PasswordRecoveryPage';
 import { ConfirmModal } from './components/ConfirmModal';
 import { Dashboard } from './components/Dashboard';
+import { NotificationsBell } from './components/NotificationsBell';
 import { CalendarView } from './components/CalendarView';
 import { DocumentPreviewModal } from './components/DocumentPreviewModal';
 import { DocumentsHubView } from './components/DocumentsHubView';
@@ -797,6 +798,9 @@ export default function App() {
           onSignOut={handleSignOut}
         />
 
+        <div className="flex justify-end px-4 pt-3 sm:px-6">
+          <NotificationsBell onOpenNotification={() => handleNavigate({ type: 'patient-portal' })} />
+        </div>
         <main className="flex-1 pb-12">
           {route.type === 'dashboard' && (
             <Dashboard
