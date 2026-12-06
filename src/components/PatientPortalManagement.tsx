@@ -10,6 +10,7 @@ interface Props {
   assessments: AssessmentRecord[];
   documents: ClinicalDocumentRecord[];
   onBack: () => void;
+  initialPatientId?: string;
 }
 
 type Share = { record_type: 'assessment' | 'document' | 'exercise' | 'evolution' | 'appointment' | 'treatment_plan' | 'reassessment'; record_id: string };
@@ -31,8 +32,8 @@ function describeSupabaseError(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments, documents, onBack }) => {
-  const [patientId, setPatientId] = useState(patients[0]?.id ?? '');
+export const PatientPortalManagement: React.FC<Props> = ({ patients, assessments, documents, onBack, initialPatientId }) => {
+  const [patientId, setPatientId] = useState(initialPatientId || patients[0]?.id || '');
   const [shares, setShares] = useState<Share[]>([]);
   const [portalItems, setPortalItems] = useState<Record<string, PortalItem[]>>({ exercise: [], evolution: [], appointment: [], treatment_plan: [], reassessment: [] });
   const [portalMessages, setPortalMessages] = useState<PortalMessage[]>([]);
