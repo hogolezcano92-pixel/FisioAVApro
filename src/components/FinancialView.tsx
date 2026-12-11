@@ -130,8 +130,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       body: entries.map((entry) => [
         formatDatePtBr(entry.date),
         entry.kind === 'income' ? 'Receita' : 'Despesa',
-        entry.title,
-        entry.status === 'pago' ? 'Pago' : 'Pendente',
+        entry.kind === 'income' && entry.subtitle
+          ? `${entry.title} — ${entry.subtitle}`
+          : entry.title,
+        entry.status === 'pago' ? 'Pago' : entry.kind === 'income' ? 'A receber' : 'Pendente',
         `${entry.kind === 'income' ? '+' : '-'} ${money(entry.amount)}`,
       ]),
       theme: 'striped',
@@ -247,7 +249,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
               {entries.map((entry) => <div key={`${entry.kind}-${entry.id}`} className="flex flex-col gap-2 rounded-xl border border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3"><div className={`rounded-xl p-2 ${entry.kind === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{entry.kind === 'income' ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{entry.title}</p><p className="text-xs text-slate-500">{entry.subtitle} · {formatDatePtBr(entry.date)}</p></div></div>
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-                  <div className="text-right"><p className={`text-sm font-bold tabular-nums ${entry.kind === 'income' ? 'text-emerald-700' : 'text-rose-700'}`}>{entry.kind === 'income' ? '+' : '−'} {money(entry.amount)}</p><span className={`text-[10px] font-semibold uppercase ${entry.status === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>{entry.status === 'pago' ? 'Pago' : 'Pendente'}</span></div>
+                  <div className="text-right"><p className={`text-sm font-bold tabular-nums ${entry.kind === 'income' ? 'text-emerald-700' : 'text-rose-700'}`}>{entry.kind === 'income' ? '+' : '−'} {money(entry.amount)}</p><span className={`text-[10px] font-semibold uppercase ${entry.status === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>{entry.status === 'pago' ? 'Pago' : entry.kind === 'income' ? 'A receber' : 'Pendente'}</span></div>
                   {entry.kind === 'income' ? <button type="button" onClick={() => entry.status === 'pago' ? void markSessionPending(entry.sessionEntry) : void markSessionPaid(entry.sessionEntry)} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${entry.status === 'pago' ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>{entry.status === 'pago' ? 'Reabrir' : 'Marcar recebido'}</button> : <button type="button" onClick={() => { if (window.confirm('Excluir esta despesa?')) void onDeleteExpense(entry.id); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label="Excluir despesa"><Trash2 className="h-4 w-4" /></button>}
                 </div>
               </div>)}
