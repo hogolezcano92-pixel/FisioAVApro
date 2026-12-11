@@ -85,7 +85,11 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       id: entry.id, kind: 'income' as const,
       date: entry.paymentStatus === 'pago' ? (entry.paymentReceivedAt || entry.sessionDate) : entry.sessionDate,
       title: patientNames.get(entry.patientId) || 'Paciente',
-      subtitle: entry.assessmentId ? 'Avaliação fisioterapêutica' : `Sessão de fisioterapia · ${entry.sessionTime || '--:--'}`,
+      subtitle: entry.assessmentId
+        ? 'Avaliação fisioterapêutica'
+        : entry.appointmentId
+          ? `Sessão de fisioterapia · ${entry.sessionTime || '--:--'}`
+          : 'Receita avulsa',
       amount: entry.sessionValue,
       status: entry.paymentStatus,
       sessionEntry: entry,
