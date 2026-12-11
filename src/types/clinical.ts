@@ -346,6 +346,7 @@ export interface AssessmentRecord {
   id: string;
   patientId?: string;
   isInitial?: boolean;
+  evaluationValue?: number | null;
   specialtyId: SpecialtyId;
   createdAt: string;
   updatedAt: string;
