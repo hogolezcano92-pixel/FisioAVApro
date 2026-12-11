@@ -41,6 +41,7 @@ class ClinicalPdfBuilder {
   specialtyLabel: string;
   patientName: string;
   evalDate: string;
+  issuedDate: string;
 
   constructor(docTitle: string, specialtyLabel: string, patientName: string, evalDate: string) {
     this.doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -50,6 +51,7 @@ class ClinicalPdfBuilder {
     this.specialtyLabel = specialtyLabel;
     this.patientName = patientName || 'Paciente não identificado';
     this.evalDate = formatDatePtBr(evalDate);
+    this.issuedDate = new Date().toLocaleDateString('pt-BR');
   }
 
   setStructuredAssessmentPayload(assessment: AssessmentRecord) {
@@ -260,7 +262,7 @@ class ClinicalPdfBuilder {
     this.doc.setFont('helvetica', 'normal');
     this.doc.setFontSize(8.5);
     this.doc.setTextColor(...MUTED_TEXT);
-    this.doc.text(`Data da emissão: ${this.evalDate}`, this.marginX, this.y);
+    this.doc.text(`Data da emissão do documento: ${this.issuedDate}`, this.marginX, this.y);
 
     this.y += 13;
     this.doc.setDrawColor(...NAVY);
@@ -374,6 +376,7 @@ export function generateAssessmentPdf(assessment: AssessmentRecord) {
   const idPairs: Array<{ label: string; value: string }> = [
     { label: 'Paciente', value: id.fullName },
     { label: 'Data da Avaliação', value: formatDatePtBr(id.evaluationDate) },
+    { label: 'Valor da Avaliação', value: assessment.evaluationValue == null ? '' : assessment.evaluationValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) },
     { label: 'Data de Nascimento', value: formatDatePtBr(id.birthDate) },
     { label: 'Idade', value: id.age ? `${id.age} anos` : '' },
     { label: 'Sexo', value: id.sex },
