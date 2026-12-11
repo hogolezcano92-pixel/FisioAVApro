@@ -581,6 +581,29 @@ export const AssessmentWorkspace: React.FC<AssessmentWorkspaceProps> = ({
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"
               />
+              <p className="mt-1 text-[11px] text-slate-500">Informe o dia em que a avaliação realmente aconteceu, mesmo que esteja registrando hoje.</p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Valor da Avaliação</label>
+              <div className="flex items-center rounded-lg border border-slate-300 bg-white focus-within:border-[#1D4ED8]">
+                <span className="border-r border-slate-200 px-3 py-2 text-sm text-slate-500">R$</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={assessment.evaluationValue ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    touchUpdate({ evaluationValue: raw === '' ? null : Math.max(0, Number(raw)) });
+                  }}
+                  placeholder="0,00"
+                  className="w-full min-w-0 rounded-r-lg px-3 py-2 text-sm text-slate-900 outline-none"
+                  aria-label="Valor da avaliação em reais"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">Valor opcional, registrado junto desta avaliação.</p>
             </div>
 
             <div>
@@ -2321,7 +2344,8 @@ export const AssessmentWorkspace: React.FC<AssessmentWorkspaceProps> = ({
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
                   <div><span className="font-semibold">Paciente:</span> {assessment.identification.fullName || 'Não informado'}</div>
-                  <div><span className="font-semibold">Data:</span> {formatDatePtBr(assessment.identification.evaluationDate)}</div>
+                  <div><span className="font-semibold">Data da avaliação:</span> {formatDatePtBr(assessment.identification.evaluationDate)}</div>
+                  {assessment.evaluationValue != null && <div><span className="font-semibold">Valor da avaliação:</span> {assessment.evaluationValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>}
                   {assessment.identification.age && <div><span className="font-semibold">Idade:</span> {assessment.identification.age}</div>}
                   {assessment.identification.sex && <div><span className="font-semibold">Sexo:</span> {assessment.identification.sex}</div>}
                   {assessment.identification.occupation && <div><span className="font-semibold">Ocupação:</span> {assessment.identification.occupation}</div>}
