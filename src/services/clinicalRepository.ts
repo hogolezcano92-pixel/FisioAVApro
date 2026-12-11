@@ -322,6 +322,8 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
       documents: [...sessionMemoryStore.documents],
       treatmentPlans: [...sessionMemoryStore.treatmentPlans],
       appointments: [...sessionMemoryStore.appointments],
+      sessionFinances: [...sessionMemoryStore.sessionFinances],
+      expenses: [...sessionMemoryStore.expenses],
       exercisePrescriptions: [...sessionMemoryStore.exercisePrescriptions],
       exerciseLogs: [...sessionMemoryStore.exerciseLogs],
     };
