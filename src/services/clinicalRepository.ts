@@ -195,6 +195,7 @@ function mapFinancialSessionEntryFromDb(row: Record<string, unknown>): Financial
     userId: row.user_id ? String(row.user_id) : undefined,
     patientId: String(row.patient_id),
     appointmentId: row.appointment_id ? String(row.appointment_id) : null,
+    assessmentId: row.assessment_id ? String(row.assessment_id) : null,
     sessionDate: String(row.session_date ?? ''),
     sessionTime: row.session_time ? String(row.session_time) : '',
     sessionValue: Number(row.session_value ?? 0),
@@ -868,16 +869,19 @@ export async function saveFinancialSessionEntry(
   user: AuthSessionUser,
   entry: Omit<FinancialSessionEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
 ): Promise<FinancialSessionEntry> {
-  if (!entry.appointmentId || !entry.patientId) throw new Error('Vincule o lançamento a um atendimento e paciente.');
-  if (!Number.isFinite(entry.sessionValue) || entry.sessionValue <= 0) throw new Error('Informe um valor válido para a sessão.');
+  if ((!entry.appointmentId && !entry.assessmentId) || !entry.patientId) throw new Error('Vincule o lançamento a uma avaliação ou atendimento e paciente.');
+  if (!Number.isFinite(entry.sessionValue) || entry.sessionValue <= 0) throw new Error('Informe um valor financeiro válido.');
   const now = new Date().toISOString();
+  const matchesEntry = (item: FinancialSessionEntry) => entry.assessmentId
+    ? item.assessmentId === entry.assessmentId
+    : item.appointmentId === entry.appointmentId;
   if (user.mode !== 'supabase' || !supabase) {
-    const existing = sessionMemoryStore.sessionFinances.find((item) => item.appointmentId === entry.appointmentId);
+    const existing = sessionMemoryStore.sessionFinances.find(matchesEntry);
     const saved: FinancialSessionEntry = { ...entry, id: existing?.id || entry.id || generateUuid(), userId: user.id, createdAt: existing?.createdAt ?? now, updatedAt: now };
     sessionMemoryStore = {
       ...sessionMemoryStore,
       sessionFinances: existing
-        ? sessionMemoryStore.sessionFinances.map((item) => item.appointmentId === entry.appointmentId ? saved : item)
+        ? sessionMemoryStore.sessionFinances.map((item) => matchesEntry(item) ? saved : item)
         : [saved, ...sessionMemoryStore.sessionFinances],
     };
     return saved;
@@ -886,14 +890,15 @@ export async function saveFinancialSessionEntry(
     id: entry.id || generateUuid(),
     user_id: user.id,
     patient_id: entry.patientId,
-    appointment_id: entry.appointmentId,
+    appointment_id: entry.appointmentId || null,
+    assessment_id: entry.assessmentId || null,
     session_date: entry.sessionDate,
     session_time: entry.sessionTime || '',
     session_value: entry.sessionValue,
     payment_status: entry.paymentStatus,
     payment_method: entry.paymentMethod || null,
     payment_received_at: entry.paymentReceivedAt || null,
-  }, { onConflict: 'appointment_id' }).select('*').single();
+  }, { onConflict: entry.assessmentId ? 'assessment_id' : 'appointment_id' }).select('*').single();
   if (error || !data) throw new Error(`Erro ao salvar lançamento da sessão: ${error?.message || 'registro não retornado'}`);
   return mapFinancialSessionEntryFromDb(data as Record<string, unknown>);
 }
