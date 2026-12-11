@@ -403,9 +403,43 @@ export default function App() {
   const handleSaveAssessmentToRecord = async (record: AssessmentRecord) => {
     if (!authUser) return;
     try {
-      await saveAssessmentRecord(authUser, record);
+      const savedAssessment = await saveAssessmentRecord(authUser, record);
+      const evaluationValue = Number(savedAssessment.evaluationValue ?? 0);
+
+      if (savedAssessment.patientId && Number.isFinite(evaluationValue) && evaluationValue > 0) {
+        const existingFinance = snapshot.sessionFinances.find(
+          (item) => item.assessmentId === savedAssessment.id
+        );
+        try {
+          await saveFinancialSessionEntry(authUser, {
+            id: existingFinance?.id,
+            patientId: savedAssessment.patientId,
+            appointmentId: null,
+            assessmentId: savedAssessment.id,
+            sessionDate: savedAssessment.identification.evaluationDate || new Date().toISOString().slice(0, 10),
+            sessionTime: '',
+            sessionValue: evaluationValue,
+            paymentStatus: existingFinance?.paymentStatus ?? 'pendente',
+            paymentMethod: existingFinance?.paymentMethod ?? null,
+            paymentReceivedAt: existingFinance?.paymentReceivedAt ?? null,
+          });
+        } catch (financeError) {
+          await refreshSnapshot(authUser);
+          notify(
+            'error',
+            `Avaliação salva no prontuário, mas não foi possível lançar no Financeiro: ${financeError instanceof Error ? financeError.message : 'erro desconhecido'}`
+          );
+          return;
+        }
+      }
+
       await refreshSnapshot(authUser);
-      notify('success', 'Avaliação salva no prontuário do paciente.');
+      notify(
+        'success',
+        evaluationValue > 0
+          ? 'Avaliação salva e valor lançado no Financeiro como A receber.'
+          : 'Avaliação salva no prontuário do paciente.'
+      );
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Erro ao salvar avaliação.');
     }
