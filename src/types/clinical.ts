@@ -593,6 +593,7 @@ export interface FinancialSessionEntry {
   userId?: string;
   patientId: string;
   appointmentId: string | null;
+  assessmentId?: string | null;
   sessionDate: string;
   sessionTime?: string;
   sessionValue: number;
