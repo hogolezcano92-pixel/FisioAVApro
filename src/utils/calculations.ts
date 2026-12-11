@@ -257,6 +257,7 @@ export function createNewAssessment(
     id: generateUuid(),
     patientId: patient?.id,
     isInitial: true,
+    evaluationValue: null,
     specialtyId,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
