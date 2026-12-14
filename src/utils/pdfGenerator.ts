@@ -971,20 +971,43 @@ function formatProntuarioFieldLabel(key: string): string {
     .replace(/^./, (x) => x.toUpperCase());
 }
 
+const PRONTUARIO_HIDDEN_FIELDS = new Set([
+  'id', 'patientId', 'userId', 'createdAt', 'updatedAt', 'linkedAssessmentId',
+  'age', 'sex', 'phone', 'fullName', 'birthDate', 'evaluationDate',
+  'lgpdAcknowledged', 'consentAcknowledged',
+]);
+
+function isProntuarioEmptyValue(value: unknown): boolean {
+  if (value === null || value === undefined || value === '') return true;
+  if (typeof value === 'boolean') return true;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase().replace(/[_-]/g, ' ');
+    return !normalized || ['true', 'false', 'nao avaliado', 'não avaliado', 'n a'].includes(normalized);
+  }
+  return false;
+}
+
 function formatProntuarioValue(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '';
+  if (isProntuarioEmptyValue(value)) return '';
   if (Array.isArray(value)) {
     return value.map(formatProntuarioValue).filter(Boolean).join('; ');
   }
   if (typeof value === 'object') {
-    const excluded = new Set(['id', 'patientId', 'userId', 'createdAt', 'updatedAt', 'linkedAssessmentId']);
     return Object.entries(value as Record<string, unknown>)
-      .filter(([key, child]) => !excluded.has(key) && child !== null && child !== undefined && child !== '')
+      .filter(([key, child]) => !PRONTUARIO_HIDDEN_FIELDS.has(key) && !isProntuarioEmptyValue(child))
       .map(([key, child]) => `${formatProntuarioFieldLabel(key)}: ${formatProntuarioValue(child)}`)
       .filter(Boolean)
       .join(' · ');
   }
-  return String(value).trim();
+  const raw = String(value).trim();
+  const enumLabels: Record<string, string> = {
+    avaliado: 'Avaliado',
+    nao_avaliado: 'Não avaliado',
+    nao_avaliada: 'Não avaliada',
+    domiciliar: 'Domiciliar',
+    ambulatorial: 'Ambulatorial',
+  };
+  return enumLabels[raw.toLowerCase()] || raw;
 }
 
 /**
@@ -992,7 +1015,7 @@ function formatProntuarioValue(value: unknown): string {
  * de uma lista (ex.: cada movimento da goniometria ou cada escala).
  */
 function addProntuarioFields(pdf: ClinicalPdfBuilder, value: unknown, title: string, depth = 0): void {
-  if (value === null || value === undefined || depth > 5) return;
+  if (isProntuarioEmptyValue(value) || depth > 5) return;
 
   if (typeof value !== 'object') {
     const text = String(value).trim();
@@ -1001,7 +1024,7 @@ function addProntuarioFields(pdf: ClinicalPdfBuilder, value: unknown, title: str
   }
 
   if (Array.isArray(value)) {
-    const items = value.filter((item) => item !== null && item !== undefined && item !== '');
+    const items = value.filter((item) => !isProntuarioEmptyValue(item));
     if (!items.length) return;
 
     if (items.every((item) => ['string', 'number', 'boolean'].includes(typeof item))) {
@@ -1137,8 +1160,12 @@ export function generateCompletePatientRecordPdf(params: {
       { label: 'Prognóstico', value: assessment.synthesis.functionalPrognosis },
     ]);
 
-    pdf.addSectionTitle('Identificação e Dados Gerais');
-    addProntuarioFields(pdf, assessment.identification, 'Identificação');
+    const { dominance, photographicConsent, attendanceMode } = assessment.identification;
+    const identificationDetails = { dominance, photographicConsent, attendanceMode };
+    if (Object.values(identificationDetails).some((value) => !isProntuarioEmptyValue(value))) {
+      pdf.addSectionTitle('Dados complementares da avaliação');
+      addProntuarioFields(pdf, identificationDetails, 'Identificação');
+    }
 
     pdf.addSectionTitle('Anamnese e História Clínica');
     addProntuarioFields(pdf, assessment.baseAnamnesis, 'Anamnese');
