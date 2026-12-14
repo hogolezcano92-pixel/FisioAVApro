@@ -1121,6 +1121,7 @@ export default function App() {
 
           {route.type === 'finance' && (
             <FinancialView
+              user={authUser}
               sessionFinances={snapshot.sessionFinances}
               expenses={snapshot.expenses}
               patients={snapshot.patients}
