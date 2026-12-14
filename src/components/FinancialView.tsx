@@ -40,6 +40,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const [month, setMonth] = useState(today().slice(0, 7));
   const [viewMode, setViewMode] = useState<'month' | 'general'>('month');
   const [expenseModal, setExpenseModal] = useState(false);
+  const [reportPatientId, setReportPatientId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [expenseForm, setExpenseForm] = useState({
@@ -148,6 +149,75 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     doc.save(`relatorio-financeiro-${viewMode === 'general' ? 'geral' : month}.pdf`);
   };
 
+  const generatePatientMonthlyReport = () => {
+    const patient = patients.find((item) => item.id === reportPatientId) || patients[0];
+    if (!patient) return;
+    const patientEntries = sessionFinances
+      .filter((entry) => entry.patientId === patient.id && entry.sessionDate.startsWith(month))
+      .sort((a, b) => a.sessionDate.localeCompare(b.sessionDate) || (a.sessionTime || '').localeCompare(b.sessionTime || ''));
+    if (patientEntries.length === 0) {
+      window.alert('Não há atendimentos financeiros registrados para este paciente no mês selecionado.');
+      return;
+    }
+
+    const total = patientEntries.reduce((sum, entry) => sum + entry.sessionValue, 0);
+    const totalReceived = patientEntries
+      .filter((entry) => entry.paymentStatus === 'pago')
+      .reduce((sum, entry) => sum + entry.sessionValue, 0);
+    const totalPending = total - totalReceived;
+    const paymentMethodLabel = (method?: string | null) =>
+      PAYMENT_METHODS.find((item) => item.value === method)?.label || (method ? 'Outro' : '—');
+
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const monthLabel = month.slice(5, 7) + '/' + month.slice(0, 4);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(17);
+    doc.text('Relatório financeiro por paciente', 14, 18);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text('Paciente: ' + patient.fullName, 14, 26);
+    doc.text('Competência: ' + monthLabel, 14, 32);
+    doc.text('Emitido em: ' + formatDatePtBr(today()), 14, 38);
+
+    autoTable(doc, {
+      startY: 45,
+      head: [['Resumo do mês', 'Quantidade / Valor']],
+      body: [
+        ['Atendimentos registrados', String(patientEntries.length)],
+        ['Total dos atendimentos', money(total)],
+        ['Total recebido', money(totalReceived)],
+        ['Total pendente', money(totalPending)],
+      ],
+      theme: 'grid',
+      styles: { fontSize: 9, cellPadding: 3 },
+      headStyles: { fillColor: [11, 31, 58] },
+    });
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 8,
+      head: [['Data', 'Horário', 'Descrição', 'Pagamento', 'Forma', 'Valor']],
+      body: patientEntries.map((entry) => [
+        formatDatePtBr(entry.sessionDate),
+        entry.sessionTime || '—',
+        entry.assessmentId ? 'Avaliação fisioterapêutica' : entry.appointmentId ? 'Sessão de fisioterapia' : 'Atendimento',
+        entry.paymentStatus === 'pago' ? 'Recebido' : 'Pendente',
+        paymentMethodLabel(entry.paymentMethod),
+        money(entry.sessionValue),
+      ]),
+      foot: [['', '', '', '', 'Total', money(total)]],
+      showFoot: 'lastPage',
+      theme: 'striped',
+      styles: { fontSize: 7.5, cellPadding: 2.5, overflow: 'linebreak' },
+      headStyles: { fillColor: [29, 78, 216] },
+      footStyles: { fillColor: [239, 246, 255], textColor: [11, 31, 58], fontStyle: 'bold' },
+      columnStyles: { 2: { cellWidth: 52 } },
+    });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text('Documento de controle financeiro. Não substitui recibo ou nota fiscal.', 14, 285);
+    const safeName = patient.fullName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();
+    doc.save('relatorio-financeiro-' + safeName + '-' + month + '.pdf');
+  };
+
   const markSessionPaid = async (entry: FinancialSessionEntry) => {
     await onSaveSessionFinance({ ...entry, paymentStatus: 'pago', paymentReceivedAt: entry.paymentReceivedAt || today() });
   };
@@ -202,6 +272,25 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
             </button>
             <button type="button" onClick={exportPdf} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 text-xs font-semibold text-[#0B1F3A] hover:bg-blue-50">
               <FileDown className="h-4 w-4" /> Baixar PDF
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-[#0B1F3A]"><ReceiptText className="h-5 w-5 text-blue-700" /><h2 className="font-bold">Relatório mensal por paciente</h2></div>
+            <p className="mt-1 text-xs text-slate-500">Gere um PDF individual com os atendimentos, valores recebidos e pendências do mês selecionado.</p>
+          </div>
+          <div className="flex flex-col gap-2 sm:min-w-[340px] sm:flex-row">
+            <label className="flex-1 text-xs font-semibold text-slate-700">Paciente
+              <select value={reportPatientId || patients[0]?.id || ''} onChange={(event) => setReportPatientId(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" disabled={patients.length === 0}>
+                {patients.length === 0 ? <option value="">Nenhum paciente cadastrado</option> : patients.slice().sort((a, b) => a.fullName.localeCompare(b.fullName, 'pt-BR')).map((patient) => <option key={patient.id} value={patient.id}>{patient.fullName}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={generatePatientMonthlyReport} disabled={patients.length === 0} className="inline-flex min-h-11 items-center justify-center gap-2 self-end rounded-xl bg-[#0B1F3A] px-4 text-xs font-semibold text-white hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50">
+              <FileDown className="h-4 w-4" /> Gerar PDF do paciente
             </button>
           </div>
         </div>
