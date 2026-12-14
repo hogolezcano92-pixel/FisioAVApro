@@ -231,7 +231,7 @@ class ClinicalPdfBuilder {
     this.doc.setLineWidth(0.35);
     this.doc.line(leftX + 2, this.y, leftX + colWidth - 2, this.y);
     this.doc.line(rightX + 2, this.y, rightX + colWidth - 2, this.y);
-    this.y += 4.5;
+    this.y += 3.5;
     this.doc.setFont('helvetica', 'bold');
     this.doc.setFontSize(8.2);
     this.doc.setTextColor(...NAVY);
@@ -251,8 +251,8 @@ class ClinicalPdfBuilder {
   }
 
   addSignatureBlock() {
-    this.ensureSpace(34);
-    this.y += 4;
+    this.ensureSpace(29);
+    this.y += 2;
     this.doc.setDrawColor(...BORDER_GRAY);
     this.doc.setLineWidth(0.3);
     this.doc.line(this.marginX, this.y, this.pageWidth - this.marginX, this.y);
@@ -264,7 +264,7 @@ class ClinicalPdfBuilder {
     this.doc.setTextColor(...MUTED_TEXT);
     this.doc.text(`Data da emissão do documento: ${this.issuedDate}`, this.marginX, this.y);
 
-    this.y += 13;
+    this.y += 9;
     this.doc.setDrawColor(...NAVY);
     this.doc.setLineWidth(0.4);
     this.doc.line(sigCenter - 45, this.y, sigCenter + 45, this.y);
@@ -275,7 +275,7 @@ class ClinicalPdfBuilder {
     this.doc.setTextColor(...NAVY);
     this.doc.text(PROFESSIONAL_INFO.therapistName, sigCenter, this.y, { align: 'center' });
 
-    this.y += 4.2;
+    this.y += 3.2;
     this.doc.setFont('helvetica', 'normal');
     this.doc.setFontSize(8.5);
     this.doc.setTextColor(...SLATE_TEXT);
@@ -923,6 +923,8 @@ const PRONTUARIO_FIELD_LABELS: Record<string, string> = {
   pendingGoals: 'Objetivos Pendentes', newKineticDiagnosis: 'Diagnóstico Cinético-Funcional Atualizado',
   newTreatmentPlan: 'Novo Plano Terapêutico', frequency: 'Frequência',
   treatmentStatus: 'Situação do Tratamento', emergencyContact: 'Contato de Emergência',
+  em_avaliacao: 'Em avaliação', em_acompanhamento: 'Em acompanhamento', alta: 'Alta', pausado: 'Pausado', encaminhado: 'Encaminhado',
+  sppb: 'Short Physical Performance Battery (SPPB)', 'tug-test': 'Timed Up and Go (TUG)', 'berg-scale': 'Escala de Equilíbrio de Berg', 'barthel-index': 'Índice de Barthel', 'lawton-brody': 'Escala de Lawton e Brody',
   sex: 'Sexo', cpf: 'CPF', email: 'E-mail', address: 'Endereço',
   // Campos de itens estruturados (goniometria, força, testes, escalas e avaliação facial)
   label: 'Item avaliado', joint: 'Articulação', movement: 'Movimento',
@@ -979,7 +981,6 @@ const PRONTUARIO_HIDDEN_FIELDS = new Set([
 
 function isProntuarioEmptyValue(value: unknown): boolean {
   if (value === null || value === undefined || value === '') return true;
-  if (typeof value === 'boolean') return true;
   if (typeof value === 'string') {
     const normalized = value.trim().toLowerCase().replace(/[_-]/g, ' ');
     return !normalized || ['true', 'false', 'nao avaliado', 'não avaliado', 'n a'].includes(normalized);
@@ -999,6 +1000,7 @@ function formatProntuarioValue(value: unknown): string {
       .filter(Boolean)
       .join(' · ');
   }
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
   const raw = String(value).trim();
   const enumLabels: Record<string, string> = {
     avaliado: 'Avaliado',
@@ -1006,6 +1008,8 @@ function formatProntuarioValue(value: unknown): string {
     nao_avaliada: 'Não avaliada',
     domiciliar: 'Domiciliar',
     ambulatorial: 'Ambulatorial',
+    em_avaliacao: 'Em avaliação', em_acompanhamento: 'Em acompanhamento', alta: 'Alta', pausado: 'Pausado', encaminhado: 'Encaminhado',
+    sppb: 'Short Physical Performance Battery (SPPB)', 'tug-test': 'Timed Up and Go (TUG)', 'berg-scale': 'Escala de Equilíbrio de Berg', 'barthel-index': 'Índice de Barthel', 'lawton-brody': 'Escala de Lawton e Brody',
   };
   return enumLabels[raw.toLowerCase()] || raw;
 }
@@ -1137,7 +1141,7 @@ export function generateCompletePatientRecordPdf(params: {
     { label: 'E-mail', value: patient.email },
     { label: 'Endereço', value: patient.address },
     { label: 'Contato de Emergência', value: patient.emergencyContact },
-    { label: 'Situação do Tratamento', value: patient.treatmentStatus },
+    { label: 'Situação do Tratamento', value: formatProntuarioValue(patient.treatmentStatus) },
   ]);
   pdf.addTextBlock('Diagnóstico Médico', patient.medicalDiagnosis);
   pdf.addTextBlock('Diagnóstico Fisioterapêutico', patient.physiotherapyDiagnosis);
@@ -1180,15 +1184,51 @@ export function generateCompletePatientRecordPdf(params: {
         addProntuarioFields(pdf, assessment.customPhysicalExam[field.id], field.label)
       );
     }
-    addProntuarioFields(pdf, assessment.goniometry, 'Goniometria');
-    addProntuarioFields(pdf, assessment.strength, 'Força Muscular');
+    const gonioRows = assessment.goniometry
+      .filter((item) => item.status !== 'nao_aplicavel' && (item.activeRight || item.activeLeft || item.passiveRight || item.passiveLeft || item.status === 'nao_avaliado'))
+      .map((item) => [
+        `${item.joint} — ${item.movement}`, item.normalRange || '—',
+        item.status === 'nao_avaliado' ? 'Não avaliado' : item.activeRight || '—',
+        item.status === 'nao_avaliado' ? 'Não avaliado' : item.activeLeft || '—',
+        item.status === 'nao_avaliado' ? 'Não avaliado' : item.passiveRight || '—',
+        item.status === 'nao_avaliado' ? 'Não avaliado' : item.passiveLeft || '—', item.notes || '—',
+      ]);
+    if (gonioRows.length) {
+      pdf.addSectionTitle('Goniometria — Amplitude de Movimento');
+      pdf.addTable(['Articulação / Movimento', 'Referência', 'Ativa D', 'Ativa E', 'Passiva D', 'Passiva E', 'Observações'], gonioRows);
+    }
+
+    const strengthRows = assessment.strength
+      .filter((item) => item.status !== 'nao_aplicavel' && (item.mrcRight || item.mrcLeft || item.status === 'nao_avaliado'))
+      .map((item) => [
+        item.muscleOrGroup,
+        item.status === 'nao_avaliado' ? 'Não avaliado' : item.mrcRight || '—',
+        item.status === 'nao_avaliado' ? 'Não avaliado' : item.mrcLeft || '—', item.notes || '—',
+      ]);
+    if (strengthRows.length) {
+      pdf.addSectionTitle('Força Muscular — Escala MRC');
+      pdf.addTable(['Grupo Muscular', 'Direita', 'Esquerda', 'Observações'], strengthRows);
+    }
     addProntuarioFields(pdf, assessment.perimetry, 'Perimetria');
     addProntuarioFields(pdf, assessment.specialTests, 'Testes Especiais');
 
     pdf.addSectionTitle('Monitoramento, Escalas e Avaliações Específicas');
-    addProntuarioFields(pdf, assessment.vitalSigns, 'Sinais Vitais');
-    addProntuarioFields(pdf, assessment.pain, 'Avaliação da Dor');
-    addProntuarioFields(pdf, assessment.scales, 'Escalas Funcionais');
+    const { status: _vitalStatus, ...vitalSignsData } = assessment.vitalSigns;
+    const { status: _painStatus, ...painData } = assessment.pain;
+    addProntuarioFields(pdf, vitalSignsData, 'Sinais Vitais');
+    addProntuarioFields(pdf, painData, 'Avaliação da Dor');
+    const scaleRows = Object.values(assessment.scales)
+      .filter((item) => item.status === 'avaliado' && (item.score || item.interpretation || item.notes || Object.keys(item.subScores || {}).length))
+      .map((item) => [
+        INSTRUMENTS_BY_ID[item.scaleId]?.name || formatProntuarioValue(item.scaleId),
+        item.score || '—', item.interpretation || '—',
+        Object.entries(item.subScores || {}).map(([key, value]) => `${formatProntuarioFieldLabel(key)}: ${value}`).join(' · ') || '—',
+        item.notes || '—',
+      ]);
+    if (scaleRows.length) {
+      pdf.addSectionTitle('Escalas e Instrumentos Funcionais');
+      pdf.addTable(['Instrumento', 'Resultado', 'Interpretação', 'Subescores', 'Observações'], scaleRows);
+    }
     if (assessment.facialPalsy) addProntuarioFields(pdf, assessment.facialPalsy, 'Avaliação de Paralisia Facial');
     if (assessment.pelvicConsent) addProntuarioFields(pdf, assessment.pelvicConsent, 'Avaliação Pélvica');
     if (assessment.cardioMonitoring) addProntuarioFields(pdf, assessment.cardioMonitoring, 'Monitoramento Cardiorrespiratório');
@@ -1229,8 +1269,26 @@ export function generateCompletePatientRecordPdf(params: {
   });
 
   const plans = [...params.treatmentPlans].sort((a, b) => a.startDate.localeCompare(b.startDate));
-  pdf.addSectionTitle(`4. Planos Terapêuticos (${plans.length})`);
-  if (!plans.length) pdf.addTextBlock('Planos Terapêuticos', 'Nenhum plano terapêutico registrado.');
+  pdf.addSectionTitle(`4. Planos Terapêuticos Cadastrados (${plans.length})`);
+  if (!plans.length) {
+    pdf.addTextBlock('Planos cadastrados', 'Nenhum plano terapêutico foi cadastrado separadamente na área de Planos Terapêuticos.');
+    const assessmentPlans = assessments
+      .map((assessment) => ({ assessment, plan: assessment.synthesis?.treatmentPlan?.trim() || '' }))
+      .filter((item) => item.plan);
+    if (assessmentPlans.length) {
+      pdf.addSectionTitle('Planos e condutas descritos nas avaliações');
+      assessmentPlans.forEach(({ assessment, plan }, index) => {
+        pdf.addSectionTitle(`Conduta da avaliação ${index + 1} — ${formatDatePtBr(assessment.identification.evaluationDate)}`);
+        pdf.addTextBlock('Especialidade', SPECIALTIES_BY_ID[assessment.specialtyId]?.name || assessment.specialtyId);
+        pdf.addTextBlock('Plano de tratamento e condutas fisioterapêuticas', plan);
+        pdf.addTextBlock('Objetivos de curto prazo', assessment.synthesis.shortTermGoals);
+        pdf.addTextBlock('Objetivos de médio prazo', assessment.synthesis.mediumTermGoals);
+        pdf.addTextBlock('Objetivos de longo prazo', assessment.synthesis.longTermGoals);
+        pdf.addTextBlock('Frequência e duração prevista', assessment.synthesis.frequencyAndDuration);
+        pdf.addTextBlock('Precauções e contraindicações', assessment.synthesis.precautionsAndContraindications);
+      });
+    }
+  }
   plans.forEach((plan, index) => {
     pdf.addSectionTitle(`Plano ${index + 1} — ${plan.title}`);
     pdf.addKeyValueGrid([
