@@ -1018,7 +1018,7 @@ function addProntuarioFields(pdf: ClinicalPdfBuilder, value: unknown, title: str
   if (isProntuarioEmptyValue(value) || depth > 5) return;
 
   if (typeof value !== 'object') {
-    const text = String(value).trim();
+    const text = formatProntuarioValue(value);
     if (text) pdf.addTextBlock(title, text);
     return;
   }
@@ -1039,9 +1039,8 @@ function addProntuarioFields(pdf: ClinicalPdfBuilder, value: unknown, title: str
     return;
   }
 
-  const excluded = new Set(['id', 'patientId', 'userId', 'createdAt', 'updatedAt', 'linkedAssessmentId']);
   Object.entries(value as Record<string, unknown>).forEach(([key, child]) => {
-    if (excluded.has(key) || child === null || child === undefined || child === '') return;
+    if (PRONTUARIO_HIDDEN_FIELDS.has(key) || isProntuarioEmptyValue(child)) return;
     addProntuarioFields(pdf, child, formatProntuarioFieldLabel(key), depth + 1);
   });
 }
