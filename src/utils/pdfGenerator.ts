@@ -1062,7 +1062,16 @@ function addEvolutionToCompleteRecord(pdf: ClinicalPdfBuilder, evolution: DailyE
   pdf.addTextBlock('Observações clínicas', evolution.observations);
 }
 
-function treatmentPlanStatusLabel(status: TreatmentPlanRecord['status']): string {\n  const labels: Record<TreatmentPlanRecord['status'], string> = {\n    ativo: 'Ativo',\n    concluido: 'Concluído',\n    revisado: 'Revisado',\n    suspenso: 'Suspenso',\n  };\n  return labels[status] || status;\n}\n\nfunction appointmentStatusLabel(status: AppointmentRecord['status']): string {
+function treatmentPlanStatusLabel(status: TreatmentPlanRecord['status']): string {
+  const labels: Record<TreatmentPlanRecord['status'], string> = {
+    ativo: 'Ativo',
+    concluido: 'Concluído',
+    revisado: 'Revisado',
+    suspenso: 'Suspenso',
+  };
+  return labels[status] || status;
+}
+\nfunction appointmentStatusLabel(status: AppointmentRecord['status']): string {
   const labels: Record<AppointmentRecord['status'], string> = {
     agendado: 'Agendado',
     realizado: 'Realizado',
