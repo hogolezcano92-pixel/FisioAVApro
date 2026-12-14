@@ -1040,7 +1040,7 @@ function addEvolutionToCompleteRecord(pdf: ClinicalPdfBuilder, evolution: DailyE
 
   const exercises = evolution.exercises.filter((item) => item.exercise.trim());
   if (exercises.length) {
-    pdf.addTextBlock('Exercícios terapêuticos', '');
+    pdf.addSectionTitle('Exercícios terapêuticos');
     pdf.addTable(
       ['Exercício', 'Séries', 'Repetições', 'Carga / Tempo', 'Intensidade'],
       exercises.map((item) => [
@@ -1062,7 +1062,7 @@ function addEvolutionToCompleteRecord(pdf: ClinicalPdfBuilder, evolution: DailyE
   pdf.addTextBlock('Observações clínicas', evolution.observations);
 }
 
-function appointmentStatusLabel(status: AppointmentRecord['status']): string {
+function treatmentPlanStatusLabel(status: TreatmentPlanRecord['status']): string {\n  const labels: Record<TreatmentPlanRecord['status'], string> = {\n    ativo: 'Ativo',\n    concluido: 'Concluído',\n    revisado: 'Revisado',\n    suspenso: 'Suspenso',\n  };\n  return labels[status] || status;\n}\n\nfunction appointmentStatusLabel(status: AppointmentRecord['status']): string {
   const labels: Record<AppointmentRecord['status'], string> = {
     agendado: 'Agendado',
     realizado: 'Realizado',
@@ -1199,7 +1199,7 @@ export function generateCompletePatientRecordPdf(params: {
     pdf.addSectionTitle(`Plano ${index + 1} — ${plan.title}`);
     pdf.addKeyValueGrid([
       { label: 'Especialidade', value: SPECIALTIES_BY_ID[plan.specialtyId]?.name || plan.specialtyId },
-      { label: 'Situação', value: plan.status },
+      { label: 'Situação', value: treatmentPlanStatusLabel(plan.status) },
       { label: 'Início', value: formatDatePtBr(plan.startDate) },
       { label: 'Previsão de término', value: formatDatePtBr(plan.expectedEndDate) },
       { label: 'Frequência', value: plan.frequency },
