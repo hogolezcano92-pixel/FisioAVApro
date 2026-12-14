@@ -1071,7 +1071,8 @@ function treatmentPlanStatusLabel(status: TreatmentPlanRecord['status']): string
   };
   return labels[status] || status;
 }
-\nfunction appointmentStatusLabel(status: AppointmentRecord['status']): string {
+
+function appointmentStatusLabel(status: AppointmentRecord['status']): string {
   const labels: Record<AppointmentRecord['status'], string> = {
     agendado: 'Agendado',
     realizado: 'Realizado',
@@ -1083,7 +1084,7 @@ function treatmentPlanStatusLabel(status: TreatmentPlanRecord['status']): string
 }
 
 function appointmentNotesWithoutLinkedEvolution(notes: string): string {
-  const marker = /\\n\\s*--- EVOLUÇÃO CLÍNICA ASSOCIADA ---\\s*\\n/i;
+  const marker = '\n\n--- EVOLUÇÃO CLÍNICA ASSOCIADA ---\n';
   return notes.split(marker)[0].trim();
 }
 
