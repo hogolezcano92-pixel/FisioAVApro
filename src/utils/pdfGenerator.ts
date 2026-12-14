@@ -971,34 +971,111 @@ function formatProntuarioFieldLabel(key: string): string {
     .replace(/^./, (x) => x.toUpperCase());
 }
 
+function formatProntuarioValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '';
+  if (Array.isArray(value)) {
+    return value.map(formatProntuarioValue).filter(Boolean).join('; ');
+  }
+  if (typeof value === 'object') {
+    const excluded = new Set(['id', 'patientId', 'userId', 'createdAt', 'updatedAt', 'linkedAssessmentId']);
+    return Object.entries(value as Record<string, unknown>)
+      .filter(([key, child]) => !excluded.has(key) && child !== null && child !== undefined && child !== '')
+      .map(([key, child]) => `${formatProntuarioFieldLabel(key)}: ${formatProntuarioValue(child)}`)
+      .filter(Boolean)
+      .join(' · ');
+  }
+  return String(value).trim();
+}
+
+/**
+ * Renderiza estruturas variáveis sem criar um título grande para cada item
+ * de uma lista (ex.: cada movimento da goniometria ou cada escala).
+ */
 function addProntuarioFields(pdf: ClinicalPdfBuilder, value: unknown, title: string, depth = 0): void {
   if (value === null || value === undefined || depth > 5) return;
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+
+  if (typeof value !== 'object') {
     const text = String(value).trim();
     if (text) pdf.addTextBlock(title, text);
     return;
   }
+
   if (Array.isArray(value)) {
     const items = value.filter((item) => item !== null && item !== undefined && item !== '');
     if (!items.length) return;
+
     if (items.every((item) => ['string', 'number', 'boolean'].includes(typeof item))) {
       pdf.addTextBlock(title, items.map(String).join(', '));
       return;
     }
-    items.forEach((item, index) => {
-      pdf.addSectionTitle(`${title} — Registro ${index + 1}`);
-      addProntuarioFields(pdf, item, title, depth + 1);
-    });
+
+    const rows = items
+      .map((item, index) => [`Registro ${index + 1}`, formatProntuarioValue(item)])
+      .filter((row) => row[1]);
+    if (rows.length) pdf.addTable(['Item', 'Detalhes'], rows);
     return;
   }
-  if (typeof value === 'object') {
-    const excluded = new Set(['id', 'patientId', 'userId', 'createdAt', 'updatedAt', 'linkedAssessmentId']);
-    Object.entries(value as Record<string, unknown>).forEach(([key, child]) => {
-      if (excluded.has(key) || child === null || child === undefined || child === '') return;
-      const label = formatProntuarioFieldLabel(key);
-      addProntuarioFields(pdf, child, label, depth + 1);
-    });
+
+  const excluded = new Set(['id', 'patientId', 'userId', 'createdAt', 'updatedAt', 'linkedAssessmentId']);
+  Object.entries(value as Record<string, unknown>).forEach(([key, child]) => {
+    if (excluded.has(key) || child === null || child === undefined || child === '') return;
+    addProntuarioFields(pdf, child, formatProntuarioFieldLabel(key), depth + 1);
+  });
+}
+
+function addEvolutionToCompleteRecord(pdf: ClinicalPdfBuilder, evolution: DailyEvolutionRecord, index: number): void {
+  const spec = SPECIALTIES_BY_ID[evolution.specialtyId];
+  pdf.addSectionTitle(`Evolução ${index + 1} — ${formatDatePtBr(evolution.date)}`);
+  pdf.addKeyValueGrid([
+    { label: 'Horário', value: evolution.time || 'Não informado' },
+    { label: 'Especialidade', value: spec?.name || evolution.specialtyId },
+  ]);
+
+  // A conduta permanece vinculada à sessão e ganha destaque próprio,
+  // em vez de aparecer perdida entre campos genéricos.
+  pdf.addTextBlock('Queixa relatada', evolution.reportedComplaint);
+  pdf.addTextBlock('Condição clínica inicial', evolution.initialClinicalCondition);
+  pdf.addTextBlock('Sinais vitais iniciais', evolution.vitalSignsBefore);
+  pdf.addTextBlock('Condutas realizadas', evolution.proceduresPerformed);
+
+  const exercises = evolution.exercises.filter((item) => item.exercise.trim());
+  if (exercises.length) {
+    pdf.addTextBlock('Exercícios terapêuticos', '');
+    pdf.addTable(
+      ['Exercício', 'Séries', 'Repetições', 'Carga / Tempo', 'Intensidade'],
+      exercises.map((item) => [
+        item.exercise,
+        item.sets || '—',
+        item.reps || '—',
+        item.timeOrLoad || '—',
+        item.intensity || '—',
+      ])
+    );
   }
+
+  pdf.addTextBlock('Recursos utilizados', evolution.resourcesUsed);
+  pdf.addTextBlock('Resposta do paciente', evolution.patientResponse);
+  pdf.addTextBlock('Intercorrências', evolution.intercurrences);
+  pdf.addTextBlock('Condição ao término', evolution.endingCondition);
+  pdf.addTextBlock('Sinais vitais finais', evolution.vitalSignsAfter);
+  pdf.addTextBlock('Orientações domiciliares', evolution.guidance);
+  pdf.addTextBlock('Observações clínicas', evolution.observations);
+}
+
+function appointmentStatusLabel(status: AppointmentRecord['status']): string {
+  const labels: Record<AppointmentRecord['status'], string> = {
+    agendado: 'Agendado',
+    realizado: 'Realizado',
+    falta: 'Falta',
+    cancelado: 'Cancelado',
+    remarcado: 'Remarcado',
+  };
+  return labels[status] || status;
+}
+
+function appointmentNotesWithoutLinkedEvolution(notes: string): string {
+  const marker = /\\n\\s*--- EVOLUÇÃO CLÍNICA ASSOCIADA ---\\s*\\n/i;
+  return notes.split(marker)[0].trim();
 }
 
 export function generateCompletePatientRecordPdf(params: {
@@ -1049,23 +1126,39 @@ export function generateCompletePatientRecordPdf(params: {
       { label: 'Diagnóstico Cinético-Funcional', value: assessment.synthesis.kineticFunctionalDiagnosis },
       { label: 'Prognóstico', value: assessment.synthesis.functionalPrognosis },
     ]);
+
+    pdf.addSectionTitle('Identificação e Dados Gerais');
     addProntuarioFields(pdf, assessment.identification, 'Identificação');
+
+    pdf.addSectionTitle('Anamnese e História Clínica');
     addProntuarioFields(pdf, assessment.baseAnamnesis, 'Anamnese');
     if (spec) {
-      spec.anamnesisFields.forEach((field) => addProntuarioFields(pdf, assessment.customAnamnesis[field.id], field.label));
-      spec.physicalExamFields.forEach((field) => addProntuarioFields(pdf, assessment.customPhysicalExam[field.id], field.label));
+      spec.anamnesisFields.forEach((field) =>
+        addProntuarioFields(pdf, assessment.customAnamnesis[field.id], field.label)
+      );
     }
-    addProntuarioFields(pdf, assessment.vitalSigns, 'Sinais Vitais');
-    addProntuarioFields(pdf, assessment.pain, 'Avaliação da Dor');
+
+    pdf.addSectionTitle('Exame Físico e Funcional');
+    if (spec) {
+      spec.physicalExamFields.forEach((field) =>
+        addProntuarioFields(pdf, assessment.customPhysicalExam[field.id], field.label)
+      );
+    }
     addProntuarioFields(pdf, assessment.goniometry, 'Goniometria');
     addProntuarioFields(pdf, assessment.strength, 'Força Muscular');
     addProntuarioFields(pdf, assessment.perimetry, 'Perimetria');
     addProntuarioFields(pdf, assessment.specialTests, 'Testes Especiais');
+
+    pdf.addSectionTitle('Monitoramento, Escalas e Avaliações Específicas');
+    addProntuarioFields(pdf, assessment.vitalSigns, 'Sinais Vitais');
+    addProntuarioFields(pdf, assessment.pain, 'Avaliação da Dor');
     addProntuarioFields(pdf, assessment.scales, 'Escalas Funcionais');
     if (assessment.facialPalsy) addProntuarioFields(pdf, assessment.facialPalsy, 'Avaliação de Paralisia Facial');
     if (assessment.pelvicConsent) addProntuarioFields(pdf, assessment.pelvicConsent, 'Avaliação Pélvica');
     if (assessment.cardioMonitoring) addProntuarioFields(pdf, assessment.cardioMonitoring, 'Monitoramento Cardiorrespiratório');
     if (assessment.utiData) addProntuarioFields(pdf, assessment.utiData, 'Dados de UTI');
+
+    pdf.addSectionTitle('Síntese, Objetivos e Conduta');
     addProntuarioFields(pdf, assessment.synthesis, 'Síntese e Conduta');
   });
 
@@ -1074,7 +1167,29 @@ export function generateCompletePatientRecordPdf(params: {
   if (!reassessments.length) pdf.addTextBlock('Reavaliações', 'Nenhuma reavaliação registrada.');
   reassessments.forEach((record, index) => {
     pdf.addSectionTitle(`Reavaliação ${index + 1} — ${formatDatePtBr(record.evaluationDate)}`);
-    addProntuarioFields(pdf, record, 'Dados da Reavaliação');
+    pdf.addKeyValueGrid([
+      { label: 'Especialidade', value: SPECIALTIES_BY_ID[record.specialtyId]?.name || record.specialtyId },
+      { label: 'Avaliação inicial de referência', value: formatDatePtBr(record.initialDate) },
+      { label: 'EVA inicial / atual', value: [record.painInitialEva, record.painCurrentEva].filter(Boolean).join(' / ') },
+    ]);
+    pdf.addTextBlock('Resumo da evolução clínica', record.clinicalEvolutionSummary);
+    if (record.comparisons.length) {
+      pdf.addTable(
+        ['Domínio', 'Parâmetro', 'Inicial', 'Atual', 'Observações'],
+        record.comparisons.map((item) => [
+          item.domain, item.parameter, item.initialValue || '—', item.currentValue || '—', item.deltaNotes || '—',
+        ])
+      );
+    }
+    pdf.addTextBlock('Amplitude de movimento', record.romComparisonNotes);
+    pdf.addTextBlock('Força muscular', record.strengthComparisonNotes);
+    pdf.addTextBlock('Equilíbrio', record.balanceComparisonNotes);
+    pdf.addTextBlock('Funcionalidade', record.functionalityComparisonNotes);
+    pdf.addTextBlock('Metas alcançadas', record.achievedGoals);
+    pdf.addTextBlock('Metas pendentes', record.pendingGoals);
+    pdf.addTextBlock('Novo diagnóstico cinético-funcional', record.newKineticDiagnosis);
+    pdf.addTextBlock('Novo plano terapêutico', record.newTreatmentPlan);
+    pdf.addTextBlock('Observações', record.observations);
   });
 
   const plans = [...params.treatmentPlans].sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -1082,18 +1197,25 @@ export function generateCompletePatientRecordPdf(params: {
   if (!plans.length) pdf.addTextBlock('Planos Terapêuticos', 'Nenhum plano terapêutico registrado.');
   plans.forEach((plan, index) => {
     pdf.addSectionTitle(`Plano ${index + 1} — ${plan.title}`);
-    addProntuarioFields(pdf, plan, 'Plano Terapêutico');
+    pdf.addKeyValueGrid([
+      { label: 'Especialidade', value: SPECIALTIES_BY_ID[plan.specialtyId]?.name || plan.specialtyId },
+      { label: 'Situação', value: plan.status },
+      { label: 'Início', value: formatDatePtBr(plan.startDate) },
+      { label: 'Previsão de término', value: formatDatePtBr(plan.expectedEndDate) },
+      { label: 'Frequência', value: plan.frequency },
+    ]);
+    pdf.addTextBlock('Diagnóstico cinético-funcional', plan.kineticDiagnosis);
+    pdf.addTextBlock('Objetivos de curto prazo', plan.shortTermGoals);
+    pdf.addTextBlock('Objetivos de médio prazo', plan.mediumTermGoals);
+    pdf.addTextBlock('Objetivos de longo prazo', plan.longTermGoals);
+    pdf.addTextBlock('Intervenções / Condutas planejadas', plan.interventions);
+    pdf.addTextBlock('Precauções e contraindicações', plan.precautions);
   });
 
   const evolutions = [...params.evolutions].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
   pdf.addSectionTitle(`5. Evoluções Clínicas (${evolutions.length})`);
   if (!evolutions.length) pdf.addTextBlock('Evoluções', 'Nenhuma evolução registrada.');
-  evolutions.forEach((evolution, index) => {
-    const spec = SPECIALTIES_BY_ID[evolution.specialtyId];
-    pdf.addSectionTitle(`Evolução ${index + 1} — ${formatDatePtBr(evolution.date)} ${evolution.time}`);
-    pdf.addTextBlock('Especialidade', spec?.name || evolution.specialtyId);
-    addProntuarioFields(pdf, evolution, 'Dados da Evolução');
-  });
+  evolutions.forEach((evolution, index) => addEvolutionToCompleteRecord(pdf, evolution, index));
 
   const appointments = [...params.appointments].sort((a, b) => `${a.scheduledDate}T${a.scheduledTime}`.localeCompare(`${b.scheduledDate}T${b.scheduledTime}`));
   pdf.addSectionTitle(`6. Histórico de Atendimentos e Agendamentos (${appointments.length})`);
@@ -1105,9 +1227,9 @@ export function generateCompletePatientRecordPdf(params: {
         item.scheduledTime || '-',
         item.appointmentType === 'avaliacao' ? 'Avaliação' : 'Sessão',
         `${item.durationMinutes} min`,
-        item.status,
+        appointmentStatusLabel(item.status),
         SPECIALTIES_BY_ID[item.specialtyId]?.name || item.specialtyId,
-        [item.attendanceMode, item.notes].filter(Boolean).join(' — ') || '-',
+        [item.attendanceMode, appointmentNotesWithoutLinkedEvolution(item.notes)].filter(Boolean).join(' — ') || '-',
       ])
     );
   } else {
