@@ -6,10 +6,11 @@ import {
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { FinancialExpense, FinancialSessionEntry, PatientRecord } from '../types/clinical';
-import { formatDatePtBr } from '../utils/calculations';
+import { AuthSessionUser, FinancialExpense, FinancialSessionEntry, PatientRecord } from '../types/clinical';
+import { formatDatePtBr, PROFESSIONAL_INFO } from '../utils/calculations';
 
 interface FinancialViewProps {
+  user: AuthSessionUser;
   sessionFinances: FinancialSessionEntry[];
   expenses: FinancialExpense[];
   patients: PatientRecord[];
@@ -35,7 +36,7 @@ const PAYMENT_METHODS = [
 const EXPENSE_CATEGORIES = ['Materiais e equipamentos', 'Transporte', 'Aluguel e estrutura', 'Impostos e taxas', 'Marketing', 'Cursos e formação', 'Serviços', 'Outros'];
 
 export const FinancialView: React.FC<FinancialViewProps> = ({
-  sessionFinances, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
+  user, sessionFinances, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
 }) => {
   const [month, setMonth] = useState(today().slice(0, 7));
   const [viewMode, setViewMode] = useState<'month' | 'general'>('month');
@@ -172,15 +173,26 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     const monthLabel = month.slice(5, 7) + '/' + month.slice(0, 4);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(17);
-    doc.text('Relatório financeiro por paciente', 14, 18);
-    doc.setFont('helvetica', 'normal');
+    doc.text('Relatório Financeiro Mensal', 14, 18);
+    doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.text('Paciente: ' + patient.fullName, 14, 26);
-    doc.text('Competência: ' + monthLabel, 14, 32);
-    doc.text('Emitido em: ' + formatDatePtBr(today()), 14, 38);
+    doc.text('IDENTIFICAÇÃO DO FISIOTERAPEUTA', 14, 27);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text('Profissional: ' + (user.fullName || PROFESSIONAL_INFO.therapistName), 14, 33);
+    doc.text('Registro profissional: ' + (user.crefito || PROFESSIONAL_INFO.crefito), 14, 38);
+    doc.text('E-mail: ' + user.email, 14, 43);
+    doc.text('Site: ' + PROFESSIONAL_INFO.website, 14, 48);
+    doc.text('Instagram: ' + PROFESSIONAL_INFO.instagram, 14, 53);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DADOS DO RELATÓRIO', 14, 63);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Paciente: ' + patient.fullName, 14, 69);
+    doc.text('Competência: ' + monthLabel, 14, 74);
+    doc.text('Emitido em: ' + formatDatePtBr(today()), 14, 79);
 
     autoTable(doc, {
-      startY: 45,
+      startY: 85,
       head: [['Resumo do mês', 'Quantidade / Valor']],
       body: [
         ['Atendimentos registrados', String(patientEntries.length)],
@@ -280,7 +292,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex items-center gap-2 text-[#0B1F3A]"><ReceiptText className="h-5 w-5 text-blue-700" /><h2 className="font-bold">Relatório mensal por paciente</h2></div>
+            <div className="flex items-center gap-2 text-[#0B1F3A]"><ReceiptText className="h-5 w-5 text-blue-700" /><h2 className="font-bold">Relatório Financeiro Mensal</h2></div>
             <p className="mt-1 text-xs text-slate-500">Gere um PDF individual com os atendimentos, valores recebidos e pendências do mês selecionado.</p>
           </div>
           <div className="flex flex-col gap-2 sm:min-w-[340px] sm:flex-row">
