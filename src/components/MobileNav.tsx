@@ -146,6 +146,14 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 <Share2 className="h-4 w-4" />
                 Área do Paciente
               </button>
+              <a
+                href="/colaboradores"
+                onClick={() => setDrawerOpen(false)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-white/10"
+              >
+                <Users className="h-4 w-4" />
+                Colaboradores
+              </a>
               <button
                 type="button"
                 onClick={() => navigateAndClose({ type: 'assessment', specialtyId: route.type === 'assessment' ? route.specialtyId : 'ortopedia' })}
