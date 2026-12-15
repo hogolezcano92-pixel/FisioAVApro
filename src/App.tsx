@@ -961,12 +961,32 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onOpenExistingAssessment={(asm) => {
-                setAssessments((prev) => ({ ...prev, [asm.specialtyId]: asm }));
+                // Older/imported records may have incomplete nested objects. Merge with
+                // a specialty-specific template before rendering controlled form fields.
+                const patient = snapshot.patients.find((item) => item.id === asm.patientId);
+                const defaults = createNewAssessment(asm.specialtyId, patient);
+                const normalized: AssessmentRecord = {
+                  ...defaults,
+                  ...asm,
+                  identification: { ...defaults.identification, ...(asm.identification ?? {}) },
+                  baseAnamnesis: { ...defaults.baseAnamnesis, ...(asm.baseAnamnesis ?? {}) },
+                  customAnamnesis: asm.customAnamnesis ?? {},
+                  pain: { ...defaults.pain, ...(asm.pain ?? {}) },
+                  vitalSigns: { ...defaults.vitalSigns, ...(asm.vitalSigns ?? {}) },
+                  customPhysicalExam: asm.customPhysicalExam ?? {},
+                  goniometry: Array.isArray(asm.goniometry) ? asm.goniometry : defaults.goniometry,
+                  strength: Array.isArray(asm.strength) ? asm.strength : defaults.strength,
+                  perimetry: Array.isArray(asm.perimetry) ? asm.perimetry : defaults.perimetry,
+                  specialTests: asm.specialTests ?? {},
+                  scales: asm.scales ?? {},
+                  synthesis: { ...defaults.synthesis, ...(asm.synthesis ?? {}) },
+                };
+                setAssessments((prev) => ({ ...prev, [normalized.specialtyId]: normalized }));
                 setActiveSpecialtyIds((prev) =>
-                  prev.includes(asm.specialtyId) ? prev : [...prev, asm.specialtyId]
+                  prev.includes(normalized.specialtyId) ? prev : [...prev, normalized.specialtyId]
                 );
                 setWorkspaceInitialStep('identificacao');
-                setRoute({ type: 'assessment', specialtyId: asm.specialtyId });
+                setRoute({ type: 'assessment', specialtyId: normalized.specialtyId });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onStartNewEvolution={(patient) => {
