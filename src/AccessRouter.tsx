@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Users } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import App from './App';
@@ -25,6 +25,8 @@ export default function AccessRouter() {
   const [session, setSession] = useState<Session | null>(null);
   const [accessState, setAccessState] = useState<AccessState>('checking');
   const [errorMessage, setErrorMessage] = useState('');
+  const [showCollaboratorWelcome, setShowCollaboratorWelcome] = useState(false);
+  const pendingCollaboratorLogin = useRef(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -63,13 +65,24 @@ export default function AccessRouter() {
         setErrorMessage('Não foi possível validar as permissões de colaborador. Tente novamente ou contate o administrador do prontuário.');
         return;
       }
-      if (data && data.length > 0) setAccessState('collaborator');
+      if (data && data.length > 0) {
+        setAccessState('collaborator');
+        if (pendingCollaboratorLogin.current) {
+          pendingCollaboratorLogin.current = false;
+          setShowCollaboratorWelcome(true);
+        }
+      }
       else if (nextSession.user.user_metadata?.account_type === 'collaborator') setAccessState('pending-collaborator');
       else setAccessState('owner');
     };
 
     supabase.auth.getSession().then(({ data }) => resolveAccess(data.session));
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'SIGNED_IN') pendingCollaboratorLogin.current = true;
+      if (event === 'SIGNED_OUT') {
+        pendingCollaboratorLogin.current = false;
+        setShowCollaboratorWelcome(false);
+      }
       window.setTimeout(() => { void resolveAccess(nextSession); }, 0);
     });
 
@@ -78,6 +91,12 @@ export default function AccessRouter() {
       authListener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!showCollaboratorWelcome) return;
+    const timeout = window.setTimeout(() => setShowCollaboratorWelcome(false), 10000);
+    return () => window.clearTimeout(timeout);
+  }, [showCollaboratorWelcome]);
 
   if (isPatientPortal) return <PatientPortal />;
   if (!supabase) return <App />;
@@ -112,7 +131,30 @@ export default function AccessRouter() {
   }
 
   if (accessState === 'collaborator' && session) {
-    return <CollaboratorPortal user={mapUser(session)} />;
+    return (
+      <>
+        <CollaboratorPortal user={mapUser(session)} />
+        {showCollaboratorWelcome && (
+          <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-[#071A33] p-6 text-white" role="status" aria-live="polite">
+            <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl animate-pulse" />
+            <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl animate-pulse" />
+            <div className="relative mx-auto w-full max-w-lg text-center animate-[fadeInUp_800ms_ease-out_both]">
+              <div className="mx-auto mb-7 grid h-24 w-24 place-items-center rounded-[2rem] border border-white/20 bg-white/10 shadow-2xl shadow-sky-900/30 backdrop-blur-sm">
+                <span className="text-4xl font-black tracking-tight text-white">F<span className="text-sky-300">+</span></span>
+              </div>
+              <p className="text-xs font-bold uppercase tracking-[0.28em] text-sky-300">FisioAVApro</p>
+              <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">Seja bem-vindo(a), {mapUser(session).fullName}!</h1>
+              <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-200 sm:text-base">Cuidar em equipe faz toda a diferença. Que este espaço fortaleça a colaboração, o conhecimento e o cuidado com cada paciente.</p>
+              <div className="mx-auto mt-9 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15">
+                <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-300 to-violet-300 animate-[welcomeProgress_10s_linear_forwards]" />
+              </div>
+              <p className="mt-3 text-xs text-slate-300">Preparando seu ambiente de trabalho…</p>
+              <style>{`@keyframes welcomeProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }`}</style>
+            </div>
+          </div>
+        )}
+      </>
+    );
   }
 
   if (accessState === 'owner' && session && window.location.pathname.replace(/\/+$/, '') === '/colaboradores') {
