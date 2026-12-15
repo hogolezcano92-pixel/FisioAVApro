@@ -262,19 +262,19 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const markSessionPaid = async (entry: FinancialSessionEntry) => {
     await onSaveSessionFinance({ ...entry, paymentStatus: 'pago', paymentReceivedAt: entry.paymentReceivedAt || today() });
   };
-  const pendingPatientEntries = patientGroups.flatMap((group) => group.entries).filter((entry) => entry.paymentStatus !== 'pago');
-  const markAllPendingAsPaid = async () => {
-    if (pendingPatientEntries.length === 0 || saving) return;
+  const markPatientPendingAsPaid = async (group: typeof patientGroups[number]) => {
+    const pendingEntries = group.entries.filter((entry) => entry.paymentStatus !== 'pago');
+    if (pendingEntries.length === 0 || saving) return;
     const periodLabel = viewMode === 'general' ? 'todo o histórico' : 'o mês selecionado';
-    if (!window.confirm(`Marcar ${pendingPatientEntries.length} lançamento(s) pendente(s) como recebidos em ${periodLabel}?`)) return;
+    if (!window.confirm(`Marcar ${pendingEntries.length} lançamento(s) de ${group.name} como recebidos em ${periodLabel}?`)) return;
     setSaving(true);
     setError('');
     try {
-      for (const entry of pendingPatientEntries) {
+      for (const entry of pendingEntries) {
         await markSessionPaid(entry);
       }
     } catch {
-      setError('Não foi possível atualizar todos os lançamentos. Confira os pagamentos e tente novamente.');
+      setError(`Não foi possível atualizar todos os lançamentos de ${group.name}. Confira os pagamentos e tente novamente.`);
     } finally {
       setSaving(false);
     }
@@ -398,11 +398,6 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
                 <input type="search" value={patientSearch} onChange={(event) => setPatientSearch(event.target.value)} placeholder="Digite o nome do paciente" className="mt-1 min-h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
               </label>
             </div>
-            <div className="mt-3 flex justify-end">
-              <button type="button" onClick={() => void markAllPendingAsPaid()} disabled={pendingPatientEntries.length === 0 || saving} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50">
-                <CheckCircle2 className="h-4 w-4" /> {saving ? 'Atualizando...' : `Marcar todos como recebidos (${pendingPatientEntries.length})`}
-              </button>
-            </div>
             {patientGroups.length === 0 ? (
               <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-7 text-center"><CalendarDays className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-600">{patientSearch.trim() ? 'Nenhum paciente encontrado' : 'Nenhuma receita neste período'}</p><p className="mt-1 text-xs text-slate-500">{patientSearch.trim() ? 'Tente buscar por outro nome.' : 'Os lançamentos de atendimentos aparecerão agrupados aqui.'}</p></div>
             ) : (
@@ -420,6 +415,13 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
                       </div>
                     </summary>
                     <div className="space-y-2 border-t border-slate-100 bg-slate-50/70 p-3">
+                      {group.pending > 0 && (
+                        <div className="flex justify-end">
+                          <button type="button" onClick={() => void markPatientPendingAsPaid(group)} disabled={saving} className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50">
+                            <CheckCircle2 className="h-4 w-4" /> {saving ? 'Atualizando...' : `Marcar pendências deste paciente como recebidas (${group.entries.filter((entry) => entry.paymentStatus !== 'pago').length})`}
+                          </button>
+                        </div>
+                      )}
                       {group.entries.map((entry) => (
                         <div key={entry.id} className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="min-w-0"><p className="text-sm font-semibold text-slate-800">{(entry.paymentMethod || '').toLowerCase().includes('pacote de 5 sessões') ? 'Pacote de 5 sessões' : entry.assessmentId ? 'Avaliação fisioterapêutica' : entry.appointmentId ? `Sessão de fisioterapia · ${entry.sessionTime || '--:--'}` : 'Receita avulsa'}</p><p className="text-xs text-slate-500">{formatDatePtBr(entry.sessionDate)}</p></div>
