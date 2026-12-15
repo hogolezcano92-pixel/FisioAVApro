@@ -1,12 +1,7 @@
 -- Acesso de colaboradores a prontuários específicos, somente leitura.
 -- O e-mail é comparado com o claim assinado do Supabase Auth (não com user_metadata).
 
-DO $
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'patients_id_user_id_unique') THEN
-    ALTER TABLE public.patients ADD CONSTRAINT patients_id_user_id_unique UNIQUE (id, user_id);
-  END IF;
-END $;
+CREATE UNIQUE INDEX IF NOT EXISTS patients_id_user_id_unique ON public.patients(id, user_id);
 
 CREATE TABLE IF NOT EXISTS public.clinical_collaborator_access (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -22,15 +17,6 @@ CREATE TABLE IF NOT EXISTS public.clinical_collaborator_access (
   CONSTRAINT clinical_collaborator_access_unique
     UNIQUE (owner_user_id, patient_id, collaborator_email)
 );
-
-DO $
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'clinical_collaborator_email_normalized') THEN
-    ALTER TABLE public.clinical_collaborator_access
-      ADD CONSTRAINT clinical_collaborator_email_normalized
-      CHECK (collaborator_email = lower(trim(collaborator_email)));
-  END IF;
-END $;
 
 CREATE INDEX IF NOT EXISTS clinical_collaborator_access_email_active_idx
   ON public.clinical_collaborator_access (lower(collaborator_email), patient_id)
