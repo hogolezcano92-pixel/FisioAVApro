@@ -354,12 +354,15 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
     assessments: (aRes.data ?? []).map((r) => {
       const row = r as Record<string, unknown>;
       const payload = (row.data ?? {}) as AssessmentRecord;
+      const storedSpecialtyId = String(row.specialty_id ?? payload.specialtyId ?? '');
+      // Compatibilidade com avaliações antigas que usavam o identificador legado "neurologia".
+      const specialtyId = (storedSpecialtyId === 'neurologia' ? 'neurologia-adulto' : storedSpecialtyId) as SpecialtyId;
       return {
         ...payload,
         id: String(row.id),
         patientId: String(row.patient_id),
         isInitial: Boolean(row.is_initial),
-        specialtyId: row.specialty_id as SpecialtyId,
+        specialtyId,
         createdAt: String(row.created_at ?? payload.createdAt),
         updatedAt: String(row.updated_at ?? payload.updatedAt),
       };
