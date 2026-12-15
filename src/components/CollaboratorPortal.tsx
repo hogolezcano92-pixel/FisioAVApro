@@ -130,7 +130,7 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
           </div>
         ) : null}
 
-        {!loading && patient && related ? (
+        {!loading && patient ? (
           <>
             <div className="rounded-2xl border border-sky-100 bg-gradient-to-r from-sky-50 via-white to-violet-50 p-4 shadow-sm">
               <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-sky-700">Paciente autorizado</label>
