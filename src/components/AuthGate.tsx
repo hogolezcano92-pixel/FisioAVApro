@@ -131,10 +131,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => { setAccountType('professional'); setMode('signup'); setErrorMsg(''); setInfoMsg(''); }} className={`rounded-xl border p-3 text-left transition-colors ${accountType === 'professional' ? 'border-[#1D4ED8] bg-blue-50' : 'border-slate-200 bg-white'}`}>
+            <button type="button" onClick={() => { setAccountType('professional'); setFullName(PROFESSIONAL_INFO.therapistName); setMode('signup'); setErrorMsg(''); setInfoMsg(''); }} className={`rounded-xl border p-3 text-left transition-colors ${accountType === 'professional' ? 'border-[#1D4ED8] bg-blue-50' : 'border-slate-200 bg-white'}`}>
               <UserCheck className="mb-2 h-5 w-5 text-[#1D4ED8]"/><span className="block text-sm font-semibold text-[#0B1F3A]">Sou fisioterapeuta</span><span className="mt-1 block text-[11px] text-slate-500">Acesso profissional completo</span>
             </button>
-            <button type="button" onClick={() => { setAccountType('collaborator'); setMode('signup'); setErrorMsg(''); setInfoMsg(''); }} className={`rounded-xl border p-3 text-left transition-colors ${accountType === 'collaborator' ? 'border-violet-400 bg-violet-50' : 'border-slate-200 bg-white'}`}>
+            <button type="button" onClick={() => { setAccountType('collaborator'); setFullName(''); setCrefito(''); setMode('signup'); setErrorMsg(''); setInfoMsg(''); }} className={`rounded-xl border p-3 text-left transition-colors ${accountType === 'collaborator' ? 'border-violet-400 bg-violet-50' : 'border-slate-200 bg-white'}`}>
               <Users className="mb-2 h-5 w-5 text-violet-600"/><span className="block text-sm font-semibold text-[#0B1F3A]">Sou colaborador</span><span className="mt-1 block text-[11px] text-slate-500">Prontuários autorizados</span>
             </button>
           </div>
