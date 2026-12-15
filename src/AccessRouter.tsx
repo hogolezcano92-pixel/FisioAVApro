@@ -41,6 +41,7 @@ export default function AccessRouter() {
         return;
       }
 
+      setAccessState('checking');
       const email = (nextSession.user.email ?? '').trim().toLowerCase();
       if (!email) {
         setAccessState('error');
