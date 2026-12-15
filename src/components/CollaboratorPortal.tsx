@@ -5,9 +5,9 @@ import { AuthSessionUser, PatientRecord } from '../types/clinical';
 import { generateCompletePatientRecordPdf } from '../utils/pdfGenerator';
 import { Logo } from './Logo';
 
-interface Props { user: AuthSessionUser }
+interface Props { user: AuthSessionUser; onClosePreview?: () => void }
 
-export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
+export const CollaboratorPortal: React.FC<Props> = ({ user, onClosePreview }) => {
   const [snapshot, setSnapshot] = useState<ClinicalStoreSnapshot | null>(null);
   const [selectedPatientId, setSelectedPatientId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -160,7 +160,7 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
           <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{preview.title}</p><p className="text-[11px] text-slate-500">Pré-visualização do PDF</p></div>
-              <button type="button" onClick={() => setPreview(null)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="Fechar pré-visualização"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={() => { setPreview(null); onClosePreview?.(); }} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="Fechar pré-visualização"><X className="h-5 w-5" /></button>
             </div>
             <iframe title={`PDF: ${preview.title}`} src={preview.url} className="min-h-0 w-full flex-1 bg-slate-100" />
           </div>
