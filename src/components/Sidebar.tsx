@@ -133,6 +133,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="truncate">Área do Paciente</span>
         </button>
 
+        <a
+          href="/colaboradores"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <Users className="h-4 w-4 shrink-0" />
+          <span className="truncate">Colaboradores</span>
+        </a>
+
         <button
           type="button"
           onClick={() => onNavigate({ type: 'assessment', specialtyId: route.type === 'assessment' ? route.specialtyId : 'ortopedia' })}
