@@ -359,7 +359,7 @@ class ClinicalPdfBuilder {
   }
 }
 
-export function generateAssessmentPdf(assessment: AssessmentRecord) {
+export function generateAssessmentPdf(assessment: AssessmentRecord, options?: { download?: boolean }) {
   const spec = SPECIALTIES_BY_ID[assessment.specialtyId];
   const pdf = new ClinicalPdfBuilder(
     'AVALIAÇÃO FISIOTERAPÊUTICA',
@@ -645,10 +645,10 @@ export function generateAssessmentPdf(assessment: AssessmentRecord) {
 
   pdf.addSignatureBlock();
   const filename = buildPdfFileName('Avaliacao', id.fullName, spec.shortName, id.evaluationDate);
-  return pdf.finalizeAndSave(filename);
+  return pdf.finalizeAndSave(filename, options);
 }
 
-export function generateReassessmentPdf(reassessment: ReassessmentRecord, isComparative: boolean) {
+export function generateReassessmentPdf(reassessment: ReassessmentRecord, isComparative: boolean, options?: { download?: boolean }) {
   const spec = SPECIALTIES_BY_ID[reassessment.specialtyId];
   const title = isComparative ? 'RELATÓRIO COMPARATIVO DE REAVALIAÇÃO' : 'FICHA DE REAVALIAÇÃO FISIOTERAPÊUTICA';
   const pdf = new ClinicalPdfBuilder(title, spec.name, reassessment.patientName, reassessment.evaluationDate);
@@ -686,10 +686,10 @@ export function generateReassessmentPdf(reassessment: ReassessmentRecord, isComp
 
   pdf.addSignatureBlock();
   const prefix = isComparative ? 'Relatorio_Comparativo' : 'Reavaliacao';
-  return pdf.finalizeAndSave(buildPdfFileName(prefix, reassessment.patientName, spec.shortName, reassessment.evaluationDate));
+  return pdf.finalizeAndSave(buildPdfFileName(prefix, reassessment.patientName, spec.shortName, reassessment.evaluationDate), options);
 }
 
-export function generateEvolutionPdf(evolution: DailyEvolutionRecord) {
+export function generateEvolutionPdf(evolution: DailyEvolutionRecord, options?: { download?: boolean }) {
   const spec = SPECIALTIES_BY_ID[evolution.specialtyId];
   const pdf = new ClinicalPdfBuilder('EVOLUÇÃO FISIOTERAPÊUTICA DIÁRIA', spec.name, evolution.patientName, evolution.date);
 
@@ -724,7 +724,7 @@ export function generateEvolutionPdf(evolution: DailyEvolutionRecord) {
   pdf.addTextBlock('Observações', evolution.observations);
 
   pdf.addSignatureBlock();
-  return pdf.finalizeAndSave(buildPdfFileName('Evolucao', evolution.patientName, spec.shortName, evolution.date));
+  return pdf.finalizeAndSave(buildPdfFileName('Evolucao', evolution.patientName, spec.shortName, evolution.date), options);
 }
 
 export function generateAppointmentPdf(
@@ -834,7 +834,7 @@ export function generateAnamnesisPdf(patient: PatientRecord, assessment?: Assess
   );
 }
 
-export function generateTreatmentPlanPdf(patient: PatientRecord, plan: TreatmentPlanRecord) {
+export function generateTreatmentPlanPdf(patient: PatientRecord, plan: TreatmentPlanRecord, options?: { download?: boolean }) {
   const spec = SPECIALTIES_BY_ID[plan.specialtyId];
   const pdf = new ClinicalPdfBuilder(
     'PLANO TERAPÊUTICO FISIOTERAPÊUTICO',
@@ -863,7 +863,8 @@ export function generateTreatmentPlanPdf(patient: PatientRecord, plan: Treatment
 
   pdf.addSignatureBlock();
   return pdf.finalizeAndSave(
-    buildPdfFileName('Plano_Terapeutico', patient.fullName, spec.shortName, plan.startDate)
+    buildPdfFileName('Plano_Terapeutico', patient.fullName, spec.shortName, plan.startDate),
+    options
   );
 }
 
