@@ -109,7 +109,7 @@ function WelcomeHumanFigure() {
 }
 
 export default function AccessRouter() {
-  const isPatientPortal = window.location.pathname.replace(/\\/+$/, '') === '/paciente';
+  const isPatientPortal = window.location.pathname.replace(/\/+$/, '') === '/paciente';
   const [session, setSession] = useState<Session | null>(null);
   const [accessState, setAccessState] = useState<AccessState>('checking');
   const [errorMessage, setErrorMessage] = useState('');
@@ -244,7 +244,7 @@ export default function AccessRouter() {
     );
   }
 
-  if (accessState === 'owner' && session && window.location.pathname.replace(/\\/+$/, '') === '/colaboradores') {
+  if (accessState === 'owner' && session && window.location.pathname.replace(/\/+$/, '') === '/colaboradores') {
     return <CollaboratorsManagement user={mapUser(session)} />;
   }
 
