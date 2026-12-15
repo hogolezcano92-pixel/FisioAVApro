@@ -23,6 +23,15 @@ CREATE TABLE IF NOT EXISTS public.clinical_collaborator_access (
     UNIQUE (owner_user_id, patient_id, collaborator_email)
 );
 
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'clinical_collaborator_email_normalized') THEN
+    ALTER TABLE public.clinical_collaborator_access
+      ADD CONSTRAINT clinical_collaborator_email_normalized
+      CHECK (collaborator_email = lower(trim(collaborator_email)));
+  END IF;
+END $;
+
 CREATE INDEX IF NOT EXISTS clinical_collaborator_access_email_active_idx
   ON public.clinical_collaborator_access (lower(collaborator_email), patient_id)
   WHERE active = true;
