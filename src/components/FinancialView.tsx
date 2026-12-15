@@ -432,7 +432,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
         </section>
       </div>
 
-      <section className="rounded-2xl border border-blue-100      <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs text-blue-900">
+      <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs text-blue-900">
         <div className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><p><strong>Controle separado do prontuário:</strong> os valores financeiros ficam visíveis somente na área profissional. O valor da sessão não é compartilhado no portal do paciente nem incluído automaticamente no PDF clínico.</p></div>
       </section>
 
