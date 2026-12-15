@@ -42,6 +42,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const [viewMode, setViewMode] = useState<'month' | 'general'>('month');
   const [expenseModal, setExpenseModal] = useState(false);
   const [reportPatientId, setReportPatientId] = useState('');
+  const [patientSearch, setPatientSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [expenseForm, setExpenseForm] = useState({
@@ -105,6 +106,28 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       expense,
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
+
+  const patientGroups = useMemo(() => {
+    const grouped = new Map<string, FinancialSessionEntry[]>();
+    activeSessionFinances.forEach((entry) => {
+      const currentEntries = grouped.get(entry.patientId) || [];
+      currentEntries.push(entry);
+      grouped.set(entry.patientId, currentEntries);
+    });
+    const normalizedSearch = patientSearch.trim().toLocaleLowerCase('pt-BR');
+    return Array.from(grouped.entries())
+      .map(([patientId, patientEntries]) => {
+        const name = patientNames.get(patientId) || 'Paciente não identificado';
+        const sortedEntries = patientEntries.slice().sort((a, b) =>
+          (b.paymentReceivedAt || b.sessionDate).localeCompare(a.paymentReceivedAt || a.sessionDate)
+        );
+        const patientReceived = patientEntries.filter((entry) => entry.paymentStatus === 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0);
+        const patientPending = patientEntries.filter((entry) => entry.paymentStatus !== 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0);
+        return { patientId, name, entries: sortedEntries, received: patientReceived, pending: patientPending, total: patientReceived + patientPending };
+      })
+      .filter((group) => group.name.toLocaleLowerCase('pt-BR').includes(normalizedSearch))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  }, [activeSessionFinances, patientNames, patientSearch]);
 
   const exportPdf = () => {
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -350,26 +373,66 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div><h2 className="font-bold text-[#0B1F3A]">{viewMode === 'general' ? 'Todos os lançamentos' : 'Lançamentos do período'}</h2><p className="text-xs text-slate-500">Receitas vinculadas aos atendimentos e despesas avulsas. {viewMode === 'general' ? 'Exibindo todo o histórico financeiro disponível.' : 'Exibindo o mês selecionado.'}</p></div>
-            <button type="button" onClick={() => { setError(''); setExpenseModal(true); }} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-900"><Plus className="h-4 w-4" /> Nova despesa</button>
-          </div>
-          {entries.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center"><CalendarDays className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-600">Nenhum lançamento neste período</p><p className="mt-1 text-xs text-slate-500">Registre o valor nos atendimentos ou adicione uma despesa.</p></div> : (
-            <div className="mt-4 space-y-2">
-              {entries.map((entry) => <div key={`${entry.kind}-${entry.id}`} className="flex flex-col gap-2 rounded-xl border border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center gap-3"><div className={`rounded-xl p-2 ${entry.kind === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{entry.kind === 'income' ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{entry.title}</p><p className="text-xs text-slate-500">{entry.subtitle} · {formatDatePtBr(entry.date)}</p></div></div>
-                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-                  <div className="text-right"><p className={`text-sm font-bold tabular-nums ${entry.kind === 'income' ? 'text-emerald-700' : 'text-rose-700'}`}>{entry.kind === 'income' ? '+' : '−'} {money(entry.amount)}</p><span className={`text-[10px] font-semibold uppercase ${entry.status === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>{entry.status === 'pago' ? 'Pago' : entry.kind === 'income' ? 'A receber' : 'Pendente'}</span></div>
-                  {entry.kind === 'income' ? <button type="button" onClick={() => entry.status === 'pago' ? void markSessionPending(entry.sessionEntry) : void markSessionPaid(entry.sessionEntry)} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${entry.status === 'pago' ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>{entry.status === 'pago' ? 'Reabrir' : 'Marcar recebido'}</button> : <button type="button" onClick={() => { if (window.confirm('Excluir esta despesa?')) void onDeleteExpense(entry.id); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label="Excluir despesa"><Trash2 className="h-4 w-4" /></button>}
-                </div>
-              </div>)}
+                <section className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div><h2 className="font-bold text-[#0B1F3A]">Receitas por paciente</h2><p className="text-xs text-slate-500">Pagamentos, valores pendentes e histórico de cada paciente em um só lugar.</p></div>
+              <label className="block text-xs font-semibold text-slate-700 sm:min-w-[240px]">Buscar paciente
+                <input type="search" value={patientSearch} onChange={(event) => setPatientSearch(event.target.value)} placeholder="Digite o nome do paciente" className="mt-1 min-h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
+              </label>
             </div>
-          )}
+            {patientGroups.length === 0 ? (
+              <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-7 text-center"><CalendarDays className="mx-auto h-7 w-7 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-600">{patientSearch.trim() ? 'Nenhum paciente encontrado' : 'Nenhuma receita neste período'}</p><p className="mt-1 text-xs text-slate-500">{patientSearch.trim() ? 'Tente buscar por outro nome.' : 'Os lançamentos de atendimentos aparecerão agrupados aqui.'}</p></div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {patientGroups.map((group) => (
+                  <details key={group.patientId} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <summary className="cursor-pointer list-none p-4 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-800">{group.name}</span><span className="shrink-0 text-xs font-medium text-blue-700">{group.entries.length} lançamento(s) <span aria-hidden="true">▾</span></span></div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div><p className="text-[10px] text-slate-500">Recebido</p><p className="text-xs font-bold tabular-nums text-emerald-700">{money(group.received)}</p></div>
+                          <div><p className="text-[10px] text-slate-500">Pendente</p><p className="text-xs font-bold tabular-nums text-amber-700">{money(group.pending)}</p></div>
+                          <div><p className="text-[10px] text-slate-500">Total</p><p className="text-xs font-bold tabular-nums text-slate-800">{money(group.total)}</p></div>
+                        </div>
+                      </div>
+                    </summary>
+                    <div className="space-y-2 border-t border-slate-100 bg-slate-50/70 p-3">
+                      {group.entries.map((entry) => (
+                        <div key={entry.id} className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0"><p className="text-sm font-semibold text-slate-800">{(entry.paymentMethod || '').toLowerCase().includes('pacote de 5 sessões') ? 'Pacote de 5 sessões' : entry.assessmentId ? 'Avaliação fisioterapêutica' : entry.appointmentId ? `Sessão de fisioterapia · ${entry.sessionTime || '--:--'}` : 'Receita avulsa'}</p><p className="text-xs text-slate-500">{formatDatePtBr(entry.sessionDate)}</p></div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                            <div className="text-right"><p className="text-sm font-bold tabular-nums text-emerald-700">{money(entry.sessionValue)}</p><span className={`text-[10px] font-semibold uppercase ${entry.paymentStatus === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>{entry.paymentStatus === 'pago' ? 'Recebido' : 'Pendente'}</span></div>
+                            <button type="button" onClick={() => entry.paymentStatus === 'pago' ? void markSessionPending(entry) : void markSessionPaid(entry)} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${entry.paymentStatus === 'pago' ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>{entry.paymentStatus === 'pago' ? 'Reabrir' : 'Marcar recebido'}</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="font-bold text-[#0B1F3A]">Despesas profissionais</h2><p className="text-xs text-slate-500">Custos separados das receitas dos pacientes.</p></div><button type="button" onClick={() => { setError(''); setExpenseModal(true); }} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-900"><Plus className="h-4 w-4" /> Nova despesa</button></div>
+            {activeExpenses.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">Nenhuma despesa registrada neste período.</p> : (
+              <div className="mt-4 space-y-2">
+                {activeExpenses.slice().sort((a, b) => {
+                  const dateA = a.paymentStatus === 'pago' ? (a.paidAt || a.dueDate || a.createdAt.slice(0, 10)) : (a.dueDate || a.createdAt.slice(0, 10));
+                  const dateB = b.paymentStatus === 'pago' ? (b.paidAt || b.dueDate || b.createdAt.slice(0, 10)) : (b.dueDate || b.createdAt.slice(0, 10));
+                  return dateB.localeCompare(dateA);
+                }).map((expense) => {
+                  const expenseDate = expense.paymentStatus === 'pago' ? (expense.paidAt || expense.dueDate || expense.createdAt.slice(0, 10)) : (expense.dueDate || expense.createdAt.slice(0, 10));
+                  return <div key={expense.id} className="flex flex-col gap-2 rounded-xl border border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center gap-3"><div className="rounded-xl bg-rose-50 p-2 text-rose-700"><ArrowUpRight className="h-4 w-4" /></div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{expense.description}</p><p className="text-xs text-slate-500">{expense.category} · {formatDatePtBr(expenseDate)}</p></div></div><div className="flex items-center justify-between gap-3 sm:justify-end"><div className="text-right"><p className="text-sm font-bold tabular-nums text-rose-700">− {money(expense.amount)}</p><span className={`text-[10px] font-semibold uppercase ${expense.paymentStatus === 'pago' ? 'text-emerald-700' : 'text-amber-700'}`}>{expense.paymentStatus === 'pago' ? 'Pago' : 'Pendente'}</span></div><button type="button" onClick={() => { if (window.confirm('Excluir esta despesa?')) void onDeleteExpense(expense.id); }} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label="Excluir despesa"><Trash2 className="h-4 w-4" /></button></div></div>;
+                })}
+              </div>
+            )}
+          </div>
         </section>
       </div>
 
-      <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs text-blue-900">
+      <section className="rounded-2xl border border-blue-100      <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-xs text-blue-900">
         <div className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><p><strong>Controle separado do prontuário:</strong> os valores financeiros ficam visíveis somente na área profissional. O valor da sessão não é compartilhado no portal do paciente nem incluído automaticamente no PDF clínico.</p></div>
       </section>
 
