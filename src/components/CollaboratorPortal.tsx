@@ -53,6 +53,28 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
     return snapshot.documents.filter((item) => item.patientId === patient.id);
   }, [snapshot, patient]);
 
+  const documentGroups = useMemo(() => {
+    const labels: Record<string, string> = {
+      avaliacao_inicial: 'Avaliações iniciais',
+      ficha_anamnese: 'Fichas de anamnese',
+      relatorio_fisioterapeutico: 'Relatórios fisioterapêuticos',
+      evolucao_clinica: 'Evoluções clínicas',
+      reavaliacao_funcional: 'Reavaliações funcionais',
+      relatorio_comparativo: 'Relatórios comparativos',
+      plano_terapeutico: 'Planos terapêuticos',
+      prontuario_completo: 'Prontuários completos',
+      relatorio_alta: 'Relatórios de alta',
+      encaminhamento: 'Encaminhamentos',
+      declaracao_outros: 'Declarações e outros documentos',
+    };
+    const grouped = new Map<string, ClinicalDocumentRecord[]>();
+    documents.forEach((doc) => {
+      const category = labels[doc.documentType] || 'Outros documentos';
+      grouped.set(category, [...(grouped.get(category) || []), doc]);
+    });
+    return Array.from(grouped.entries()).sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
+  }, [documents]);
+
   const downloadDocument = async (doc: ClinicalDocumentRecord) => {
     if (!supabase) return;
     setNotice('');
@@ -142,12 +164,20 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
 
             <section className="rounded-2xl border border-violet-100 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2"><span className="rounded-xl bg-violet-100 p-2 text-violet-700"><FileText className="h-5 w-5" /></span><div><h2 className="font-semibold text-[#0B1F3A]">Documentos e PDFs</h2><p className="text-xs text-slate-500">Pré-visualize ou baixe os arquivos disponíveis</p></div><span className="ml-auto rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-semibold text-violet-700">{documents.length}</span></div>
-              {documents.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-400">Nenhum documento anexado para este paciente.</p> : <div className="grid gap-3 sm:grid-cols-2">
-                {documents.map((doc, index) => <div key={doc.id} className={["rounded-2xl border border-sky-100 bg-sky-50/70 p-4","rounded-2xl border border-violet-100 bg-violet-50/70 p-4","rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4","rounded-2xl border border-amber-100 bg-amber-50/70 p-4"][index % 4] + " flex flex-col justify-between gap-4"}>
-                  <div className="flex min-w-0 items-start gap-3"><span className="rounded-xl bg-white/80 p-2 text-violet-700 shadow-sm"><FileText className="h-5 w-5" /></span><div className="min-w-0"><p className="break-words text-sm font-semibold text-slate-800">{doc.title}</p><p className="mt-1 break-all text-xs text-slate-500">{doc.documentDate} · {doc.fileName}</p></div></div>
-                  <div className="flex shrink-0 gap-2">
-                    <button onClick={() => void previewDocument(doc)} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/80 bg-white/90 px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-white"><Eye className="h-3.5 w-3.5" /> Pré-visualizar</button>
-                    <button onClick={() => void downloadDocument(doc)} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-violet-800"><Download className="h-3.5 w-3.5" /> Baixar PDF</button>
+              {documents.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-400">Nenhum documento anexado para este paciente.</p> : <div className="space-y-5">
+                {documentGroups.map(([category, categoryDocuments], groupIndex) => <div key={category}>
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-semibold text-slate-700">{category}</h3>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{categoryDocuments.length}</span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {categoryDocuments.map((doc, index) => <div key={doc.id} className={["rounded-2xl border border-sky-100 bg-sky-50/70 p-4","rounded-2xl border border-violet-100 bg-violet-50/70 p-4","rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4","rounded-2xl border border-amber-100 bg-amber-50/70 p-4"][(index + groupIndex) % 4] + " flex flex-col justify-between gap-4"}>
+                      <div className="flex min-w-0 items-start gap-3"><span className="rounded-xl bg-white/80 p-2 text-violet-700 shadow-sm"><FileText className="h-5 w-5" /></span><div className="min-w-0"><p className="break-words text-sm font-semibold text-slate-800">{doc.title}</p><p className="mt-1 break-all text-xs text-slate-500">{doc.documentDate} · {doc.fileName}</p></div></div>
+                      <div className="flex shrink-0 gap-2">
+                        <button onClick={() => void previewDocument(doc)} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/80 bg-white/90 px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-white"><Eye className="h-3.5 w-3.5" /> Pré-visualizar</button>
+                        <button onClick={() => void downloadDocument(doc)} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-violet-800"><Download className="h-3.5 w-3.5" /> Baixar PDF</button>
+                      </div>
+                    </div>)}
                   </div>
                 </div>)}
               </div>}
