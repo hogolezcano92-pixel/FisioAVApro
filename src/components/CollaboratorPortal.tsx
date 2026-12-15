@@ -1,33 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Eye, FileText, LogOut, ShieldCheck, Users, X } from 'lucide-react';
-import { loadClinicalSnapshot, signOutClinicalSession } from '../services/clinicalRepository';
-import { supabase, CLINICAL_DOCUMENTS_BUCKET } from '../lib/supabase';
-import { AssessmentRecord, AuthSessionUser, ClinicalDocumentRecord, DailyEvolutionRecord, PatientRecord, ReassessmentRecord, TreatmentPlanRecord } from '../types/clinical';
-import { generateAssessmentPdf, generateEvolutionPdf, generateReassessmentPdf, generateTreatmentPlanPdf } from '../utils/pdfGenerator';
-import { ClinicalStoreSnapshot } from '../services/clinicalRepository';
+import { Download, Eye, FileText, LogOut, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
+import { loadClinicalSnapshot, signOutClinicalSession, ClinicalStoreSnapshot } from '../services/clinicalRepository';
+import { AuthSessionUser, PatientRecord } from '../types/clinical';
+import { generateCompletePatientRecordPdf } from '../utils/pdfGenerator';
 import { Logo } from './Logo';
 
 interface Props { user: AuthSessionUser }
-
-type PortalPdfItem =
-  | { id: string; title: string; date: string; category: string; kind: 'stored'; document: ClinicalDocumentRecord }
-  | { id: string; title: string; date: string; category: string; kind: 'assessment'; record: AssessmentRecord }
-  | { id: string; title: string; date: string; category: string; kind: 'evolution'; record: DailyEvolutionRecord }
-  | { id: string; title: string; date: string; category: string; kind: 'reassessment'; record: ReassessmentRecord }
-  | { id: string; title: string; date: string; category: string; kind: 'plan'; record: TreatmentPlanRecord };
-
-const DocumentCard: React.FC<{ item: PortalPdfItem; onPreview: () => void; onDownload: () => void }> = ({ item, onPreview, onDownload }) => (
-  <div className="flex flex-col justify-between gap-4 rounded-2xl p-4">
-    <div className="flex min-w-0 items-start gap-3">
-      <span className="rounded-xl bg-white/80 p-2 text-violet-700 shadow-sm"><FileText className="h-5 w-5" /></span>
-      <div className="min-w-0"><p className="break-words text-sm font-semibold text-slate-800">{item.title}</p><p className="mt-1 break-all text-xs text-slate-500">{item.date || 'Data não informada'}{item.kind === 'stored' ? ` · ${item.document.fileName}` : ' · PDF gerado para consulta'}</p></div>
-    </div>
-    <div className="flex shrink-0 gap-2">
-      <button type="button" onClick={onPreview} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/80 bg-white/90 px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-white"><Eye className="h-3.5 w-3.5" /> Pré-visualizar</button>
-      <button type="button" onClick={onDownload} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-violet-800"><Download className="h-3.5 w-3.5" /> Baixar PDF</button>
-    </div>
-  </div>
-);
 
 export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
   const [snapshot, setSnapshot] = useState<ClinicalStoreSnapshot | null>(null);
@@ -35,6 +13,7 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -69,102 +48,49 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
     [snapshot, selectedPatientId]
   );
 
-  const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
-
   useEffect(() => {
     if (!preview?.url) return;
     return () => URL.revokeObjectURL(preview.url);
   }, [preview?.url]);
 
-  const documentGroups = useMemo(() => {
-    if (!snapshot || !patient) return [] as Array<[string, PortalPdfItem[]]>;
-    const labels: Record<string, string> = {
-      avaliacao_inicial: 'Avaliações iniciais', ficha_anamnese: 'Fichas de anamnese',
-      relatorio_fisioterapeutico: 'Relatórios fisioterapêuticos', evolucao_clinica: 'Evoluções clínicas',
-      reavaliacao_funcional: 'Reavaliações funcionais', relatorio_comparativo: 'Relatórios comparativos',
-      plano_terapeutico: 'Planos terapêuticos', prontuario_completo: 'Prontuários completos',
-      relatorio_alta: 'Relatórios de alta', encaminhamento: 'Encaminhamentos',
-      declaracao_outros: 'Declarações e outros documentos',
-    };
-    const items: PortalPdfItem[] = snapshot.documents.filter((doc) => doc.patientId === patient.id).map((doc) => ({
-      id: `doc-${doc.id}`, title: doc.title || doc.fileName || 'Documento clínico',
-      date: doc.documentDate, category: labels[doc.documentType] || 'Outros documentos',
-      kind: 'stored' as const, document: doc,
-    }));
-    snapshot.assessments.filter((record) => record.patientId === patient.id).forEach((record) => items.push({
-      id: `assessment-${record.id}`, title: 'Avaliação fisioterapêutica',
-      date: record.identification?.evaluationDate || record.createdAt, category: 'Avaliações iniciais', kind: 'assessment', record,
-    }));
-    snapshot.evolutions.filter((record) => record.patientId === patient.id).forEach((record) => items.push({
-      id: `evolution-${record.id}`, title: 'Evolução fisioterapêutica', date: record.date,
-      category: 'Evoluções clínicas', kind: 'evolution', record,
-    }));
-    snapshot.reassessments.filter((record) => record.patientId === patient.id).forEach((record) => items.push({
-      id: `reassessment-${record.id}`, title: 'Reavaliação funcional', date: record.evaluationDate,
-      category: 'Reavaliações funcionais', kind: 'reassessment', record,
-    }));
-    snapshot.treatmentPlans.filter((record) => record.patientId === patient.id).forEach((record) => items.push({
-      id: `plan-${record.id}`, title: record.title || 'Plano terapêutico', date: record.startDate,
-      category: 'Planos terapêuticos', kind: 'plan', record,
-    }));
-    const grouped = new Map<string, PortalPdfItem[]>();
-    items.forEach((item) => grouped.set(item.category, [...(grouped.get(item.category) || []), item]));
-    return Array.from(grouped.entries()).map(([category, entries]) =>
-      [category, entries.sort((left, right) => (right.date || '').localeCompare(left.date || ''))] as [string, PortalPdfItem[]]
-    ).sort(([left], [right]) => left.localeCompare(right, 'pt-BR'));
-  }, [snapshot, patient]);
-
-  const downloadBlob = (blob: Blob, filename: string) => {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename || 'documento.pdf';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const createCompleteRecordPdf = (target: PatientRecord) => {
+    if (!snapshot) throw new Error('Os dados clínicos ainda não foram carregados.');
+    return generateCompletePatientRecordPdf({
+      patient: target,
+      assessments: snapshot.assessments.filter((item) => item.patientId === target.id),
+      evolutions: snapshot.evolutions.filter((item) => item.patientId === target.id),
+      reassessments: snapshot.reassessments.filter((item) => item.patientId === target.id),
+      treatmentPlans: snapshot.treatmentPlans.filter((item) => item.patientId === target.id),
+      appointments: snapshot.appointments.filter((item) => item.patientId === target.id),
+    });
   };
 
-  const handleDocumentAction = async (item: PortalPdfItem, action: 'preview' | 'download') => {
+  const handleRecordAction = (action: 'preview' | 'download') => {
+    if (!patient) return;
     setNotice('');
     try {
-      let blob: Blob;
-      let filename = `${item.title.replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`;
-      if (item.kind === 'stored') {
-        if (!supabase) throw new Error('Armazenamento de documentos indisponível nesta sessão.');
-        const { data, error: storageError } = await supabase.storage
-          .from(item.document.storageBucket || CLINICAL_DOCUMENTS_BUCKET)
-          .download(item.document.storagePath);
-        if (storageError || !data) throw storageError ?? new Error('Arquivo não encontrado no armazenamento.');
-        blob = data;
-        filename = item.document.fileName || filename;
-      } else {
-        const generated = item.kind === 'assessment'
-          ? generateAssessmentPdf(item.record, { download: false })
-          : item.kind === 'evolution'
-            ? generateEvolutionPdf(item.record, { download: false })
-            : item.kind === 'reassessment'
-              ? generateReassessmentPdf(item.record, true, { download: false })
-              : generateTreatmentPlanPdf(patient!, item.record, { download: false });
-        blob = generated.blob;
-        filename = generated.filename;
-      }
+      const generated = createCompleteRecordPdf(patient);
       if (action === 'preview') {
-        setPreview({ url: URL.createObjectURL(blob), title: item.title });
+        setPreview({ url: URL.createObjectURL(generated.blob), title: `Prontuário completo — ${patient.fullName}` });
         return;
       }
-      downloadBlob(blob, filename);
-      setNotice('Download do PDF iniciado.');
+      const url = URL.createObjectURL(generated.blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = generated.filename || `Prontuario_Completo_${patient.fullName}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setNotice('Download do prontuário completo iniciado.');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Não foi possível abrir ou baixar este documento.');
+      setNotice(err instanceof Error ? err.message : 'Não foi possível gerar o prontuário completo.');
     }
   };
 
   const signOut = async () => {
     await signOutClinicalSession(user);
   };
-
-
 
   return (
     <div className="min-h-screen bg-[#F5F7FB] text-slate-900">
@@ -177,13 +103,20 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
           </div>
         </div>
       </header>
+
       <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
-        <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-blue-50 p-3 text-blue-700"><ShieldCheck className="h-5 w-5" /></div>
-            <div><h1 className="text-lg font-semibold text-[#0B1F3A]">Prontuários compartilhados</h1><p className="mt-1 max-w-2xl text-sm text-slate-500">Acesso somente para consulta aos documentos dos pacientes autorizados. Você pode abrir a pré-visualização e baixar os arquivos em PDF.</p></div>
+        <section className="relative overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-sky-100 via-white to-violet-100 p-6 shadow-sm sm:p-8 animate-[fadeInUp_700ms_ease-out_both]">
+          <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-violet-200/40 blur-2xl" />
+          <div className="relative flex items-start gap-4">
+            <div className="rounded-2xl bg-white/90 p-3 text-violet-700 shadow-sm animate-[pulse_3s_ease-in-out_infinite]"><Sparkles className="h-6 w-6" /></div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Seja bem-vindo(a)!</p>
+              <h1 className="mt-1 text-xl font-bold text-[#0B1F3A] sm:text-2xl">É muito bom ter você com a gente.</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Este espaço foi preparado para facilitar sua consulta aos prontuários clínicos compartilhados. Obrigado por fazer parte de uma equipe que cuida com atenção, respeito e compromisso.</p>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/75 px-3 py-1.5 text-xs font-semibold text-sky-800"><ShieldCheck className="h-4 w-4" /> Acesso seguro e somente para consulta</div>
+            </div>
           </div>
-        </div>
+        </section>
 
         {loading ? <div className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">Carregando prontuários…</div> : null}
         {error ? <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div> : null}
@@ -204,23 +137,21 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
               </select>
             </div>
 
-
             <section className="rounded-2xl border border-violet-100 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center gap-2">
                 <span className="rounded-xl bg-violet-100 p-2 text-violet-700"><FileText className="h-5 w-5" /></span>
-                <div><h2 className="font-semibold text-[#0B1F3A]">Documentos e PDFs</h2><p className="text-xs text-slate-500">Todos os registros clínicos e arquivos anexados deste paciente, organizados por categoria.</p></div>
-                <span className="ml-auto rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-semibold text-violet-700">{documentGroups.reduce((sum, [, group]) => sum + group.length, 0)}</span>
+                <div><h2 className="font-semibold text-[#0B1F3A]">Documentos Clínicos</h2><p className="text-xs text-slate-500">Prontuário completo consolidado do paciente autorizado.</p></div>
               </div>
-              {documentGroups.length === 0 ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-400">Nenhum documento ou registro clínico encontrado para este paciente.</p> : <div className="space-y-6">
-                {documentGroups.map(([category, categoryItems], groupIndex) => <div key={category}>
-                  <div className="mb-3 flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-slate-700">{category}</h3><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{categoryItems.length}</span></div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {categoryItems.map((item, index) => <div key={item.id} className={["rounded-2xl border border-sky-100 bg-sky-50/70","rounded-2xl border border-violet-100 bg-violet-50/70","rounded-2xl border border-emerald-100 bg-emerald-50/70","rounded-2xl border border-amber-100 bg-amber-50/70"][(index + groupIndex) % 4]}>
-                      <DocumentCard item={item} onPreview={() => void handleDocumentAction(item, 'preview')} onDownload={() => void handleDocumentAction(item, 'download')} />
-                    </div>)}
-                  </div>
-                </div>)}
-              </div>}
+              <div className="rounded-2xl border border-violet-100 bg-gradient-to-r from-violet-50 to-sky-50 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="rounded-xl bg-white p-3 text-violet-700 shadow-sm"><FileText className="h-6 w-6" /></span>
+                  <div className="min-w-0"><h3 className="text-sm font-semibold text-slate-800">Prontuário Completo</h3><p className="mt-1 text-xs text-slate-500">Reúne identificação, avaliações, planos terapêuticos, evoluções e atendimentos registrados.</p></div>
+                </div>
+                <div className="mt-4 flex shrink-0 gap-2 sm:mt-0">
+                  <button type="button" onClick={() => handleRecordAction('preview')} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"><Eye className="h-3.5 w-3.5" /> Visualizar</button>
+                  <button type="button" onClick={() => handleRecordAction('download')} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-violet-800"><Download className="h-3.5 w-3.5" /> Baixar PDF</button>
+                </div>
+              </div>
             </section>
           </>
         ) : null}
