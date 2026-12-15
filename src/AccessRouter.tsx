@@ -66,7 +66,7 @@ export default function AccessRouter() {
 
     supabase.auth.getSession().then(({ data }) => resolveAccess(data.session));
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      void resolveAccess(nextSession);
+      window.setTimeout(() => { void resolveAccess(nextSession); }, 0);
     });
 
     return () => {
