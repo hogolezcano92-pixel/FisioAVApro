@@ -87,11 +87,13 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       id: entry.id, kind: 'income' as const,
       date: entry.paymentStatus === 'pago' ? (entry.paymentReceivedAt || entry.sessionDate) : entry.sessionDate,
       title: patientNames.get(entry.patientId) || 'Paciente',
-      subtitle: entry.assessmentId
-        ? 'Avaliação fisioterapêutica'
-        : entry.appointmentId
-          ? `Sessão de fisioterapia · ${entry.sessionTime || '--:--'}`
-          : 'Receita avulsa',
+      subtitle: (entry.paymentMethod || '').toLowerCase().includes('pacote de 5 sessões')
+        ? 'Pacote de 5 sessões'
+        : entry.assessmentId
+          ? 'Avaliação fisioterapêutica'
+          : entry.appointmentId
+            ? `Sessão de fisioterapia · ${entry.sessionTime || '--:--'}`
+            : 'Receita avulsa',
       amount: entry.sessionValue,
       status: entry.paymentStatus,
       sessionEntry: entry,
@@ -167,7 +169,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       .reduce((sum, entry) => sum + entry.sessionValue, 0);
     const totalPending = total - totalReceived;
     const paymentMethodLabel = (method?: string | null) =>
-      PAYMENT_METHODS.find((item) => item.value === method)?.label || (method ? 'Outro' : '—');
+      (method || '').toLowerCase().includes('pacote de 5 sessões')
+        ? 'Pacote de 5 sessões'
+        : PAYMENT_METHODS.find((item) => item.value === method)?.label || (method ? 'Outro' : '—');
 
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const monthLabel = month.slice(5, 7) + '/' + month.slice(0, 4);
@@ -210,7 +214,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       body: patientEntries.map((entry) => [
         formatDatePtBr(entry.sessionDate),
         entry.sessionTime || '—',
-        entry.assessmentId ? 'Avaliação fisioterapêutica' : entry.appointmentId ? 'Sessão de fisioterapia' : 'Atendimento',
+        (entry.paymentMethod || '').toLowerCase().includes('pacote de 5 sessões')
+          ? 'Pacote de 5 sessões'
+          : entry.assessmentId ? 'Avaliação fisioterapêutica' : entry.appointmentId ? 'Sessão de fisioterapia' : 'Atendimento',
         entry.paymentStatus === 'pago' ? 'Recebido' : 'Pendente',
         paymentMethodLabel(entry.paymentMethod),
         money(entry.sessionValue),
