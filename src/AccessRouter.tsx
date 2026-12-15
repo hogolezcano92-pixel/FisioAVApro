@@ -95,8 +95,8 @@ function WelcomeHumanFigure() {
         .welcome-data-pulse-two { right:13%; bottom:23%; animation:dataDrift 4.8s ease-in-out infinite reverse; }
         @keyframes humanFloat { 0%,100% { transform:translateY(2px) rotateY(-5deg); } 50% { transform:translateY(-9px) rotateY(5deg); } }
         @keyframes humanTurn { 0%,100% { transform:rotateY(-7deg) scale(1); } 50% { transform:rotateY(7deg) scale(1.025); } }
-        @keyframes humanArmLeft { 0%,100% { transform:rotate(0); } 50% { transform:rotate(5deg); } }
-        @keyframes humanArmRight { 0%,100% { transform:rotate(0); } 50% { transform:rotate(-5deg); } }
+        @keyframes humanArmLeft { 0%,12%,100% { transform:rotate(0); } 24%,38% { transform:rotate(-58deg); } 50%,62% { transform:rotate(-24deg); } 76%,88% { transform:rotate(-8deg); } }
+        @keyframes humanArmRight { 0%,12%,100% { transform:rotate(0); } 24%,38% { transform:rotate(58deg); } 50%,62% { transform:rotate(24deg); } 70% { transform:rotate(-42deg); } 80% { transform:rotate(48deg); } 90% { transform:rotate(0); } }
         @keyframes humanGlow { 0%,100% { opacity:.65; transform:scale(.92); } 50% { opacity:1; transform:scale(1.08); } }
         @keyframes jointPulse { 0%,100% { opacity:.65; } 50% { opacity:1; } }
         @keyframes orbitSpin { to { transform:translate(-50%,-50%) rotate(338deg); } }
@@ -221,7 +221,7 @@ export default function AccessRouter() {
   if (accessState === 'collaborator' && session) {
     return (
       <>
-        <CollaboratorPortal user={mapUser(session)} />
+        <CollaboratorPortal user={mapUser(session)} onClosePreview={() => setShowCollaboratorWelcome(true)} />
         {showCollaboratorWelcome && (
           <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-[#071A33] p-5 text-white" role="status" aria-live="polite">
             <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl animate-pulse" />
