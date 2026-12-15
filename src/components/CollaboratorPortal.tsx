@@ -89,7 +89,7 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
     const items: PortalPdfItem[] = snapshot.documents.filter((doc) => doc.patientId === patient.id).map((doc) => ({
       id: `doc-${doc.id}`, title: doc.title || doc.fileName || 'Documento clínico',
       date: doc.documentDate, category: labels[doc.documentType] || 'Outros documentos',
-      kind: 'stored', document: doc,
+      kind: 'stored' as const, document: doc,
     }));
     snapshot.assessments.filter((record) => record.patientId === patient.id).forEach((record) => items.push({
       id: `assessment-${record.id}`, title: 'Avaliação fisioterapêutica',
