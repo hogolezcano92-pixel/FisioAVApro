@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, ShieldCheck, UserCheck } from 'lucide-react';
+import { Lock, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   createSessionModeUser,
@@ -16,6 +16,7 @@ interface AuthGateProps {
 
 export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [accountType, setAccountType] = useState<'professional' | 'collaborator'>('professional');
   const [email, setEmail] = useState(
     isSupabaseConfigured ? '' : 'dr.hugo@lezcanofisioterapia.com.br'
   );
@@ -76,7 +77,27 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
         const user = await signInWithSupabase(email.trim(), password);
         onAuthenticated(user);
       } else {
-        const res = await signUpWithSupabase(email.trim(), password, fullName, crefito);
+        const res = accountType === 'collaborator'
+          ? await (async () => {
+              if (!supabase) throw new Error('Supabase não está configurado neste ambiente.');
+              const { data, error } = await supabase.auth.signUp({
+                email: email.trim(),
+                password,
+                options: { data: { full_name: fullName.trim(), account_type: 'collaborator' } },
+              });
+              if (error) throw error;
+              return {
+                needsEmailConfirmation: !data.session || !data.user,
+                user: data.session && data.user ? {
+                  id: data.user.id,
+                  email: data.user.email ?? email.trim(),
+                  fullName: fullName.trim(),
+                  crefito: '',
+                  mode: 'supabase' as const,
+                } : null,
+              };
+            })()
+          : await signUpWithSupabase(email.trim(), password, fullName, crefito);
         if (res.needsEmailConfirmation) {
           setInfoMsg(
             'Cadastro realizado. Confirme o link enviado ao seu e-mail antes de acessar o prontuário.'
@@ -101,12 +122,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
             <Logo />
             <div>
               <h1 className="font-display text-xl font-bold text-[#0B1F3A]">
-                Acesso Profissional ao Prontuário Digital
+                Acesso ao FisioAVApro
               </h1>
               <p className="mt-1 text-xs text-slate-600">
-                Controle de acesso clínico em conformidade com a LGPD (Lei nº 13.709/2018) e normas do COFFITO/CREFITO.
+                Escolha seu perfil para entrar ou criar uma conta. O acesso clínico é liberado conforme as permissões cadastradas.
               </p>
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => { setAccountType('professional'); setMode('signup'); setErrorMsg(''); setInfoMsg(''); }} className={`rounded-xl border p-3 text-left transition-colors ${accountType === 'professional' ? 'border-[#1D4ED8] bg-blue-50' : 'border-slate-200 bg-white'}`}>
+              <UserCheck className="mb-2 h-5 w-5 text-[#1D4ED8]"/><span className="block text-sm font-semibold text-[#0B1F3A]">Sou fisioterapeuta</span><span className="mt-1 block text-[11px] text-slate-500">Acesso profissional completo</span>
+            </button>
+            <button type="button" onClick={() => { setAccountType('collaborator'); setMode('signup'); setErrorMsg(''); setInfoMsg(''); }} className={`rounded-xl border p-3 text-left transition-colors ${accountType === 'collaborator' ? 'border-violet-400 bg-violet-50' : 'border-slate-200 bg-white'}`}>
+              <Users className="mb-2 h-5 w-5 text-violet-600"/><span className="block text-sm font-semibold text-[#0B1F3A]">Sou colaborador</span><span className="mt-1 block text-[11px] text-slate-500">Prontuários autorizados</span>
+            </button>
           </div>
 
           {!isSupabaseConfigured && (
@@ -143,17 +173,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                   mode === 'signup' ? 'bg-white text-[#0B1F3A] shadow-sm' : 'text-slate-600'
                 }`}
               >
-                Cadastrar Profissional
+                Criar conta
               </button>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {(!isSupabaseConfigured || mode === 'signup') && (
+            {(!isSupabaseConfigured || mode === 'signup') && accountType === 'professional' && (
               <>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Fisioterapeuta Responsável
+                    Nome completo
                   </label>
                   <input
                     type="text"
@@ -178,16 +208,20 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
               </>
             )}
 
+            {mode === 'signup' && accountType === 'collaborator' && (
+              <div><label className="block text-xs font-semibold text-slate-700 mb-1">Nome completo</label><input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} required className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-[#1D4ED8] focus:outline-none" /></div>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                E-mail Profissional
+                E-mail
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                placeholder="profissional@clinica.com.br"
+                placeholder="seuemail@exemplo.com"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-[#1D4ED8] focus:outline-none"
               />
             </div>
@@ -244,7 +278,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                     ? 'Iniciar Sessão Clínica Segura'
                     : mode === 'login'
                       ? 'Acessar Prontuário Digital'
-                      : 'Criar Conta Profissional'}
+                      : accountType === 'collaborator' ? 'Criar Conta de Colaborador' : 'Criar Conta Profissional'}
               </span>
             </button>
           </form>
@@ -253,10 +287,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
             <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#0B1F3A]">
                 <UserCheck className="h-4 w-4 text-[#1D4ED8]" />
-                Você é paciente?
+                Sou paciente
               </div>
               <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Acesse sua área para consultar avaliações e documentos compartilhados pelo fisioterapeuta.
+                Acesse sua área para consultar avaliações e documentos compartilhados pelo fisioterapeuta. O cadastro e o vínculo do prontuário são feitos por lá.
               </p>
               <a
                 href="/paciente"
