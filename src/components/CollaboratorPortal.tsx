@@ -56,16 +56,30 @@ export const CollaboratorPortal: React.FC<Props> = ({ user }) => {
 
   useEffect(() => {
     let active = true;
-    loadClinicalSnapshot(user).then((data) => {
-      if (!active) return;
-      setSnapshot(data);
-      setSelectedPatientId(data.patients[0]?.id ?? '');
-    }).catch((err) => {
-      if (active) setError(err instanceof Error ? err.message : 'Não foi possível carregar os prontuários liberados.');
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => { active = false; };
+    const refresh = async () => {
+      try {
+        const data = await loadClinicalSnapshot(user);
+        if (!active) return;
+        setSnapshot(data);
+        setSelectedPatientId((current) =>
+          data.patients.some((item) => item.id === current) ? current : (data.patients[0]?.id ?? '')
+        );
+        setError('');
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Não foi possível carregar os prontuários liberados.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void refresh();
+    const handleFocus = () => { void refresh(); };
+    window.addEventListener('focus', handleFocus);
+    const refreshInterval = window.setInterval(handleFocus, 60000);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', handleFocus);
+      window.clearInterval(refreshInterval);
+    };
   }, [user]);
 
   const patient = useMemo(
