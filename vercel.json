@@ -3,6 +3,10 @@
     {
       "source": "/paciente",
       "destination": "/index.html"
+    },
+    {
+      "source": "/colaboradores",
+      "destination": "/index.html"
     }
   ]
 }
