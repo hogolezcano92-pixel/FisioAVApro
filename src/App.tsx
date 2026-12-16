@@ -41,6 +41,7 @@ import {
   saveFinancialExpense,
   saveFinancialSessionEntry,
   linkAppointmentToSessionPackage,
+  createSessionPackage,
   savePatientExerciseLog,
   savePatientExercisePrescription,
   saveAssessmentRecord,
@@ -1154,6 +1155,11 @@ export default function App() {
               sessionPackages={snapshot.sessionPackages}
               sessionPackageAppointments={snapshot.sessionPackageAppointments}
               appointments={snapshot.appointments}
+              onCreateSessionPackage={async (input) => {
+                await createSessionPackage(authUser, input);
+                await refreshSnapshot(authUser);
+                notify('success', 'Pacote criado e valor lançado uma única vez no financeiro.');
+              }}
               onLinkPackageAppointment={async (packageId, appointmentId) => {
                 await linkAppointmentToSessionPackage(authUser, packageId, appointmentId);
                 await refreshSnapshot(authUser);
