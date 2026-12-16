@@ -175,6 +175,8 @@ export default function App() {
     treatmentPlans: [],
     appointments: [],
     sessionFinances: [],
+    sessionPackages: [],
+    sessionPackageAppointments: [],
     expenses: [],
     exercisePrescriptions: [],
     exerciseLogs: [],
@@ -1146,6 +1148,14 @@ export default function App() {
             <FinancialView
               user={authUser}
               sessionFinances={snapshot.sessionFinances}
+              sessionPackages={snapshot.sessionPackages}
+              sessionPackageAppointments={snapshot.sessionPackageAppointments}
+              appointments={snapshot.appointments}
+              onLinkPackageAppointment={async (packageId, appointmentId) => {
+                await linkAppointmentToSessionPackage(authUser, packageId, appointmentId);
+                await refreshSnapshot(authUser);
+                notify('success', 'Atendimento vinculado ao pacote. O saldo é atualizado automaticamente quando o atendimento fica como realizado.');
+              }}
               expenses={snapshot.expenses}
               patients={snapshot.patients}
               onSaveSessionFinance={async (entry) => {
