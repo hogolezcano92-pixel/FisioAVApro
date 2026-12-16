@@ -181,6 +181,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       headStyles: { fillColor: [29, 78, 216] },
       columnStyles: { 2: { cellWidth: 65 } },
     });
+    // O PDF pode abrir no visualizador do navegador e recarregar o app ao fechar.
+    // Guarda a origem para retornar à área financeira nessa situação.
+    try { window.sessionStorage.setItem('fisioava:return-to-finance-after-pdf', String(Date.now())); } catch { /* sessão indisponível */ }
     doc.save(`relatorio-financeiro-${viewMode === 'general' ? 'geral' : month}.pdf`);
   };
 
@@ -265,6 +268,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     doc.setFontSize(8);
     doc.text('Documento de controle financeiro. Não substitui recibo ou nota fiscal.', 14, 285);
     const safeName = patient.fullName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();
+    // Mantém a origem financeira ao retornar do visualizador de PDF no celular.
+    try { window.sessionStorage.setItem('fisioava:return-to-finance-after-pdf', String(Date.now())); } catch { /* sessão indisponível */ }
     doc.save('relatorio-financeiro-' + safeName + '-' + month + '.pdf');
   };
 
