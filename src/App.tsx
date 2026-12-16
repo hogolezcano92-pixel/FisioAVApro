@@ -193,16 +193,8 @@ export default function App() {
     }
   }, [route]);
 
-  // Exibe a abertura no momento em que a sessão profissional passa a estar autenticada.
-  // O layout effect garante que o overlay seja montado antes da primeira pintura da área interna.
-  useLayoutEffect(() => {
-    if (authUser) {
-      setWelcomeAnimationKey((current) => current + 1);
-      setShowWelcome(true);
-    } else {
-      setShowWelcome(false);
-    }
-  }, [authUser?.id]);
+  // A animação é disparada exclusivamente pelo fluxo explícito de autenticação.
+  // Restaurar sessão, navegar ou fechar modais/relatórios não deve reexibi-la.
   const [workspaceInitialStep, setWorkspaceInitialStep] = useState<AssessmentStepId>('identificacao');
   const [assessments, setAssessments] = useState<Record<SpecialtyId, AssessmentRecord>>(
     createInitialAssessmentsMap
@@ -279,6 +271,8 @@ export default function App() {
 
   const handleAuthenticated = async (user: AuthSessionUser) => {
     setAuthUser(user);
+    setWelcomeAnimationKey((current) => current + 1);
+    setShowWelcome(true);
     await refreshSnapshot(user);
   };
 
