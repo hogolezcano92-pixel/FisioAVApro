@@ -169,9 +169,18 @@ export default function AccessRouter() {
             <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'radial-gradient(rgba(186,230,253,.7) 1px, transparent 1px)', backgroundSize: '34px 34px' }} />
             <div className="relative mx-auto w-full max-w-lg text-center animate-[fadeInUp_800ms_ease-out_both]">
               <WelcomePhysioMark />
-              <p className="text-xs font-bold uppercase tracking-[0.32em] text-sky-300 animate-[fadeInUp_900ms_ease-out_both]">FisioAVApro</p>
-              <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl animate-[fadeInUp_1s_ease-out_both]">Seja bem-vindo(a), {mapUser(session).fullName}!</h1>
-              <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-200 sm:text-base animate-[fadeInUp_1200ms_ease-out_both]">Cuidar em equipe faz toda a diferença. Que este espaço fortaleça a colaboração, o conhecimento e o cuidado com cada paciente.</p>
+              <p className="welcome-brand text-xs font-bold uppercase tracking-[0.32em] text-sky-300">FisioAVApro</p>
+              <h1 className="welcome-title mt-4 text-3xl font-bold leading-tight sm:text-4xl">Seja bem-vindo(a), {mapUser(session).fullName}!</h1>
+              <p className="welcome-message mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-200 sm:text-base">Cuidar em equipe faz toda a diferença. Que este espaço fortaleça a colaboração, o conhecimento e o cuidado com cada paciente.</p>
+              <style>{`
+                .welcome-brand { opacity: 0; animation: welcomeBrandIn 1s cubic-bezier(.2,.8,.2,1) 1.4s forwards; }
+                .welcome-title { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(7px); animation: welcomeTitleIn 1.15s cubic-bezier(.16,1,.3,1) 2.2s forwards; }
+                .welcome-message { opacity: 0; clip-path: inset(0 0 100% 0); animation: welcomeMessageIn 1.2s cubic-bezier(.2,.8,.2,1) 3.5s forwards; }
+                @keyframes welcomeBrandIn { 0% { opacity:0; letter-spacing:.55em; filter:blur(5px); } 100% { opacity:1; letter-spacing:.32em; filter:blur(0); } }
+                @keyframes welcomeTitleIn { to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); } }
+                @keyframes welcomeMessageIn { 0% { opacity:0; clip-path:inset(0 0 100% 0); } 100% { opacity:1; clip-path:inset(0 0 0 0); } }
+                @media (prefers-reduced-motion: reduce) { .welcome-brand,.welcome-title,.welcome-message { animation:none!important; opacity:1; transform:none; filter:none; clip-path:none; } }
+              `}</style>
               <div className="mx-auto mt-8 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15 shadow-inner">
                 <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-300 via-cyan-200 to-violet-300 animate-[welcomeProgress_10s_linear_forwards] shadow-[0_0_16px_rgba(125,211,252,0.6)]" />
               </div>
