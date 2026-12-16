@@ -167,6 +167,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState<AuthSessionUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState<boolean>(isSupabaseConfigured);
   const [showWelcome, setShowWelcome] = useState(false);
+  const [welcomeAnimationKey, setWelcomeAnimationKey] = useState(0);
   const [snapshot, setSnapshot] = useState<ClinicalStoreSnapshot>({
     patients: [],
     assessments: [],
@@ -266,12 +267,16 @@ export default function App() {
   }, [showWelcome]);
 
   const handleAuthenticated = async (user: AuthSessionUser) => {
-    setShowWelcome(true);
+    // Reinicia a animação em todo novo login, inclusive após sair e entrar novamente.
+    setShowWelcome(false);
+    setWelcomeAnimationKey((current) => current + 1);
+    window.requestAnimationFrame(() => setShowWelcome(true));
     setAuthUser(user);
     await refreshSnapshot(user);
   };
 
   const handleSignOut = async () => {
+    setShowWelcome(false);
     await signOutClinicalSession(authUser);
     setAuthUser(null);
     setSnapshot({
@@ -806,7 +811,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-900">
       {showWelcome && (
-        <div className="auth-welcome-overlay" role="status" aria-live="polite" aria-label="Bem-vindo ao Fisio Health">
+        <div key={welcomeAnimationKey} className="auth-welcome-overlay" role="status" aria-live="polite" aria-label="Bem-vindo ao Fisio Health">
           <div className="auth-welcome-glow auth-welcome-glow-one" />
           <div className="auth-welcome-glow auth-welcome-glow-two" />
           <div className="auth-welcome-content">
