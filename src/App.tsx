@@ -192,6 +192,17 @@ export default function App() {
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }
   }, [route]);
+
+  // Exibe a abertura no momento em que a sessão profissional passa a estar autenticada.
+  // O layout effect garante que o overlay seja montado antes da primeira pintura da área interna.
+  useLayoutEffect(() => {
+    if (authUser) {
+      setWelcomeAnimationKey((current) => current + 1);
+      setShowWelcome(true);
+    } else {
+      setShowWelcome(false);
+    }
+  }, [authUser?.id]);
   const [workspaceInitialStep, setWorkspaceInitialStep] = useState<AssessmentStepId>('identificacao');
   const [assessments, setAssessments] = useState<Record<SpecialtyId, AssessmentRecord>>(
     createInitialAssessmentsMap
@@ -267,10 +278,6 @@ export default function App() {
   }, [showWelcome]);
 
   const handleAuthenticated = async (user: AuthSessionUser) => {
-    // Reinicia a animação em todo novo login, inclusive após sair e entrar novamente.
-    setShowWelcome(false);
-    setWelcomeAnimationKey((current) => current + 1);
-    window.requestAnimationFrame(() => setShowWelcome(true));
     setAuthUser(user);
     await refreshSnapshot(user);
   };
