@@ -604,6 +604,11 @@ export interface FinancialSessionEntry {
   updatedAt: string;
 }
 
+export interface SessionPackage {
+ id: string; userId: string; patientId: string; packageName: string; totalSessions: number; completedSessions: number; totalValue: number; paymentStatus: 'pago' | 'pendente'; paymentReceivedAt?: string | null; sourceFinancialEntryId?: string | null;
+}
+export interface SessionPackageAppointment { id: string; packageId: string; appointmentId: string; }
+
 export interface FinancialExpense {
   id: string;
   userId?: string;
