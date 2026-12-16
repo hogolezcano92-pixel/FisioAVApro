@@ -100,13 +100,16 @@ export default function AccessRouter() {
           setShowCollaboratorWelcome(true);
         }
       }
-      else if (nextSession.user.user_metadata?.account_type === 'collaborator') setAccessState('pending-collaborator');
-      else setAccessState('owner');
+      else if (nextSession.user.user_metadata?.account_type === 'collaborator') { pendingCollaboratorLogin.current = false; setAccessState('pending-collaborator'); }
+      else { pendingCollaboratorLogin.current = false; setAccessState('owner'); }
     };
 
     supabase.auth.getSession().then(({ data }) => resolveAccess(data.session));
     const { data: authListener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'SIGNED_IN' && window.sessionStorage.getItem('fisioava:show-collaborator-welcome') === '1') {\n        window.sessionStorage.removeItem('fisioava:show-collaborator-welcome');\n        pendingCollaboratorLogin.current = true;\n      }
+      if (event === 'SIGNED_IN' && window.sessionStorage.getItem('fisioava:show-collaborator-welcome') === '1') {
+        window.sessionStorage.removeItem('fisioava:show-collaborator-welcome');
+        pendingCollaboratorLogin.current = true;
+      }
       if (event === 'SIGNED_OUT') {
         pendingCollaboratorLogin.current = false;
         setShowCollaboratorWelcome(false);
