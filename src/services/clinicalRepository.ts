@@ -921,6 +921,66 @@ export async function saveFinancialSessionEntry(
 }
 
 
+export async function createSessionPackage(
+  user: AuthSessionUser,
+  input: { patientId: string; totalSessions: number; totalValue: number; paymentStatus: 'pago' | 'pendente'; paymentMethod?: string | null; paymentDate: string; packageName?: string }
+): Promise<SessionPackage> {
+  if (!input.patientId) throw new Error('Selecione o paciente do pacote.');
+  if (!Number.isInteger(input.totalSessions) || input.totalSessions < 1) throw new Error('Informe uma quantidade válida de sessões.');
+  if (!Number.isFinite(input.totalValue) || input.totalValue <= 0) throw new Error('Informe um valor total válido.');
+  const now = new Date().toISOString();
+  const packageId = generateUuid();
+  const financeId = generateUuid();
+  const packageName = input.packageName?.trim() || `Pacote de ${input.totalSessions} sessões`;
+  if (user.mode !== 'supabase' || !supabase) {
+    const financeEntry: FinancialSessionEntry = {
+      id: financeId, userId: user.id, patientId: input.patientId, appointmentId: null, assessmentId: null,
+      sessionDate: input.paymentDate, sessionTime: '', sessionValue: input.totalValue,
+      paymentStatus: input.paymentStatus, paymentMethod: input.paymentMethod || 'pacote',
+      paymentReceivedAt: input.paymentStatus === 'pago' ? input.paymentDate : null, createdAt: now, updatedAt: now,
+    };
+    const pkg: SessionPackage = {
+      id: packageId, userId: user.id, patientId: input.patientId, packageName,
+      totalSessions: input.totalSessions, completedSessions: 0, totalValue: input.totalValue,
+      paymentStatus: input.paymentStatus, paymentReceivedAt: input.paymentStatus === 'pago' ? input.paymentDate : null,
+      sourceFinancialEntryId: financeId,
+    };
+    sessionMemoryStore = {
+      ...sessionMemoryStore,
+      sessionFinances: [financeEntry, ...sessionMemoryStore.sessionFinances],
+      sessionPackages: [pkg, ...sessionMemoryStore.sessionPackages],
+    };
+    return pkg;
+  }
+  const { data: patient, error: patientError } = await supabase.from('patients').select('id').eq('id', input.patientId).eq('user_id', user.id).single();
+  if (patientError || !patient) throw new Error('Paciente não encontrado ou sem acesso.');
+  const { data: finance, error: financeError } = await supabase.from('financial_session_entries').insert({
+    id: financeId, user_id: user.id, patient_id: input.patientId, appointment_id: null, assessment_id: null,
+    session_date: input.paymentDate, session_time: '', session_value: input.totalValue,
+    payment_status: input.paymentStatus, payment_method: input.paymentMethod || 'pacote',
+    payment_received_at: input.paymentStatus === 'pago' ? input.paymentDate : null,
+  }).select('id').single();
+  if (financeError || !finance) throw new Error('Não foi possível registrar o valor do pacote no financeiro: ' + financeError?.message);
+  const { data, error } = await supabase.from('session_packages').insert({
+    id: packageId, user_id: user.id, patient_id: input.patientId, source_financial_entry_id: financeId,
+    package_name: packageName, total_sessions: input.totalSessions, completed_sessions: 0,
+    initial_completed_sessions: 0, total_value: input.totalValue, payment_status: input.paymentStatus,
+    payment_received_at: input.paymentStatus === 'pago' ? input.paymentDate : null,
+  }).select('*').single();
+  if (error || !data) {
+    await supabase.from('financial_session_entries').delete().eq('id', financeId).eq('user_id', user.id);
+    throw new Error('Não foi possível criar o pacote: ' + (error?.message || 'registro não retornado'));
+  }
+  return {
+    id: String(data.id), userId: String(data.user_id), patientId: String(data.patient_id),
+    packageName: String(data.package_name), totalSessions: Number(data.total_sessions),
+    completedSessions: Number(data.completed_sessions), totalValue: Number(data.total_value),
+    paymentStatus: data.payment_status as 'pago' | 'pendente',
+    paymentReceivedAt: data.payment_received_at ? String(data.payment_received_at) : null,
+    sourceFinancialEntryId: data.source_financial_entry_id ? String(data.source_financial_entry_id) : null,
+  };
+}
+
 export async function linkAppointmentToSessionPackage(user: AuthSessionUser, packageId: string, appointmentId: string): Promise<void> {
  if (!packageId || !appointmentId) throw new Error('Selecione o pacote e o atendimento.');
  if (user.mode !== 'supabase' || !supabase) throw new Error('O controle de pacotes exige conexão com o Supabase.');
