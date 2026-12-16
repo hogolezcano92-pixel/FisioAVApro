@@ -154,7 +154,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
         <path d="M0 148C150 98 230 110 350 144C490 184 600 176 760 136" stroke="#8FC3F8" strokeWidth="2" opacity=".7"/>
       </svg>
       <div className="relative z-10 w-full max-w-[470px]">
-        <section className="overflow-hidden bg-white/90">
+        <section className="overflow-hidden bg-transparent">
           <div className="px-5 pb-7 pt-8 sm:px-9 sm:pb-9 sm:pt-9">
             <header className="flex flex-col items-center text-center">
               <div className="mb-6 flex w-full self-stretch justify-start rounded-2xl bg-transparent p-0 text-left">
