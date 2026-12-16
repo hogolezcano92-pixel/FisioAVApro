@@ -167,19 +167,39 @@ export default function AccessRouter() {
             <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl animate-pulse" />
             <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl animate-pulse" />
             <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'radial-gradient(rgba(186,230,253,.7) 1px, transparent 1px)', backgroundSize: '34px 34px' }} />
+            <div className="welcome-light-field pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              <span className="welcome-light-beam welcome-light-beam-one" />
+              <span className="welcome-light-beam welcome-light-beam-two" />
+              <span className="welcome-light-beam welcome-light-beam-three" />
+              <span className="welcome-light-orb welcome-light-orb-one" />
+              <span className="welcome-light-orb welcome-light-orb-two" />
+              <span className="welcome-light-floor" />
+            </div>
             <div className="relative mx-auto w-full max-w-lg text-center animate-[fadeInUp_800ms_ease-out_both]">
               <WelcomePhysioMark />
               <p className="welcome-brand text-xs font-bold uppercase tracking-[0.32em] text-sky-300">FisioAVApro</p>
               <h1 className="welcome-title mt-4 text-3xl font-bold leading-tight sm:text-4xl">Seja bem-vindo(a), {mapUser(session).fullName}!</h1>
               <p className="welcome-message mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-200 sm:text-base">Cuidar em equipe faz toda a diferença. Que este espaço fortaleça a colaboração, o conhecimento e o cuidado com cada paciente.</p>
               <style>{`
+                .welcome-light-beam { position:absolute; top:-35%; width:clamp(90px,18vw,190px); height:155%; opacity:0; transform-origin:top center; filter:blur(13px); mix-blend-mode:screen; }
+                .welcome-light-beam-one { left:12%; background:linear-gradient(180deg,rgba(56,189,248,0),rgba(56,189,248,.28) 38%,rgba(34,211,238,.08) 75%,transparent); clip-path:polygon(42% 0,58% 0,100% 100%,0 100%); animation:welcomeBeamSweep 5.8s ease-in-out .4s both; }
+                .welcome-light-beam-two { right:12%; background:linear-gradient(180deg,rgba(167,139,250,0),rgba(167,139,250,.25) 40%,rgba(56,189,248,.08) 78%,transparent); clip-path:polygon(42% 0,58% 0,100% 100%,0 100%); animation:welcomeBeamSweep 6.6s ease-in-out 1.1s both; }
+                .welcome-light-beam-three { left:47%; width:clamp(70px,12vw,130px); background:linear-gradient(180deg,rgba(103,232,249,0),rgba(103,232,249,.18) 42%,transparent); clip-path:polygon(46% 0,54% 0,100% 100%,0 100%); animation:welcomeBeamCenter 5s ease-in-out 2s both; }
+                .welcome-light-orb { position:absolute; width:clamp(150px,28vw,300px); aspect-ratio:1; border-radius:50%; filter:blur(48px); opacity:0; mix-blend-mode:screen; }
+                .welcome-light-orb-one { left:-8%; top:28%; background:rgba(14,165,233,.22); animation:welcomeOrb 6s ease-in-out .3s both; }
+                .welcome-light-orb-two { right:-8%; top:22%; background:rgba(139,92,246,.2); animation:welcomeOrb 6.5s ease-in-out 1s both; }
+                .welcome-light-floor { position:absolute; left:15%; right:15%; bottom:7%; height:2px; background:linear-gradient(90deg,transparent,rgba(56,189,248,.5),rgba(167,139,250,.5),transparent); box-shadow:0 0 35px 12px rgba(56,189,248,.12); opacity:0; animation:welcomeFloorGlow 4s ease-out 2s both; }
+                @keyframes welcomeBeamSweep { 0% { opacity:0; transform:rotate(-17deg) scaleY(.72); } 22% { opacity:.85; } 65% { opacity:.48; transform:rotate(9deg) scaleY(1); } 100% { opacity:0; transform:rotate(17deg) scaleY(1.05); } }
+                @keyframes welcomeBeamCenter { 0%,100% { opacity:0; transform:scaleY(.7); } 35% { opacity:.65; } 65% { opacity:.3; transform:scaleY(1); } }
+                @keyframes welcomeOrb { 0%,100% { opacity:0; transform:scale(.72); } 35% { opacity:.8; transform:scale(1.12); } 70% { opacity:.35; transform:scale(1); } }
+                @keyframes welcomeFloorGlow { 0%,100% { opacity:0; transform:scaleX(.5); } 55% { opacity:1; transform:scaleX(1); } }
                 .welcome-brand { opacity: 0; animation: welcomeBrandIn 1s cubic-bezier(.2,.8,.2,1) 1.4s forwards; }
                 .welcome-title { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(7px); animation: welcomeTitleIn 1.15s cubic-bezier(.16,1,.3,1) 2.2s forwards; }
                 .welcome-message { opacity: 0; clip-path: inset(0 0 100% 0); animation: welcomeMessageIn 1.2s cubic-bezier(.2,.8,.2,1) 3.5s forwards; }
                 @keyframes welcomeBrandIn { 0% { opacity:0; letter-spacing:.55em; filter:blur(5px); } 100% { opacity:1; letter-spacing:.32em; filter:blur(0); } }
                 @keyframes welcomeTitleIn { to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); } }
                 @keyframes welcomeMessageIn { 0% { opacity:0; clip-path:inset(0 0 100% 0); } 100% { opacity:1; clip-path:inset(0 0 0 0); } }
-                @media (prefers-reduced-motion: reduce) { .welcome-brand,.welcome-title,.welcome-message { animation:none!important; opacity:1; transform:none; filter:none; clip-path:none; } }
+                @media (prefers-reduced-motion: reduce) { .welcome-brand,.welcome-title,.welcome-message { animation:none!important; opacity:1; transform:none; filter:none; clip-path:none; } .welcome-light-beam,.welcome-light-orb,.welcome-light-floor { animation:none!important; opacity:.2; } }
               `}</style>
               <div className="welcome-tech-loader mx-auto mt-8 w-full max-w-xs" role="progressbar" aria-label="Preparando ambiente de trabalho" aria-valuemin={0} aria-valuemax={100}>
                 <div className="welcome-tech-track relative h-3 overflow-hidden rounded-sm">
