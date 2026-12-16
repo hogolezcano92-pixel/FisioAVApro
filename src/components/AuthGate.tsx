@@ -128,12 +128,36 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
   const inputClass = 'mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#1D4ED8] focus:ring-4 focus:ring-blue-100';
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-white px-4 py-7 sm:py-10">
-      <div className="w-full max-w-[470px]">
-        <section className="overflow-hidden bg-white">
+    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-white px-4 py-7 sm:py-10">
+      <svg aria-hidden="true" className="pointer-events-none absolute -right-24 top-0 -z-10 h-64 w-[85%] max-w-[620px] opacity-90 sm:h-80" viewBox="0 0 620 320" fill="none" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="loginWaveTop" x1="90" y1="30" x2="560" y2="290" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#EAF4FF" />
+            <stop offset="0.55" stopColor="#CFE5FF" />
+            <stop offset="1" stopColor="#78B8F5" />
+          </linearGradient>
+        </defs>
+        <path d="M180 0H620V150C500 130 455 180 365 220C270 262 205 255 120 320H0C85 220 110 105 180 0Z" fill="url(#loginWaveTop)" opacity=".42"/>
+        <path d="M330 0H620V92C520 105 475 158 400 185C335 209 290 226 230 260C310 174 300 80 330 0Z" fill="#DCEEFF" opacity=".72"/>
+        <path d="M620 28C520 85 490 138 410 168C350 190 305 208 250 250" stroke="#9CCBFA" strokeWidth="2" opacity=".55"/>
+      </svg>
+      <svg aria-hidden="true" className="pointer-events-none absolute -bottom-1 -left-20 -z-10 h-40 w-[115%] sm:h-52" viewBox="0 0 760 190" fill="none" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="loginWaveBottom" x1="0" y1="30" x2="760" y2="170" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#7DBBF5"/>
+            <stop offset=".48" stopColor="#D9EBFF"/>
+            <stop offset="1" stopColor="#A9D3FF"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 95C115 35 205 45 315 90C430 138 520 158 760 72V190H0V95Z" fill="url(#loginWaveBottom)" opacity=".42"/>
+        <path d="M0 130C150 75 220 90 340 126C480 168 590 164 760 112V190H0V130Z" fill="#D8EAFF" opacity=".75"/>
+        <path d="M0 148C150 98 230 110 350 144C490 184 600 176 760 136" stroke="#8FC3F8" strokeWidth="2" opacity=".7"/>
+      </svg>
+      <div className="relative z-10 w-full max-w-[470px]">
+        <section className="overflow-hidden bg-white/90">
           <div className="px-5 pb-7 pt-8 sm:px-9 sm:pb-9 sm:pt-9">
             <header className="flex flex-col items-center text-center">
-              <div className="mb-6 self-start rounded-2xl bg-white p-0">
+              <div className="mb-6 flex w-full self-stretch justify-start rounded-2xl bg-transparent p-0 text-left">
                 <Logo />
               </div>
               <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight text-[#0B1F3A] sm:text-3xl">
