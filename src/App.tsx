@@ -601,7 +601,8 @@ export default function App() {
         });
       }
 
-      if (saved.sessionValue != null && saved.sessionValue > 0 && linkedAppointment) {
+      const appointmentUsesPackage = Boolean(linkedAppointment && snapshot.sessionPackageAppointments.some((link) => link.appointmentId === linkedAppointment!.id));
+      if (saved.sessionValue != null && saved.sessionValue > 0 && linkedAppointment && !appointmentUsesPackage) {
         const existingFinance = snapshot.sessionFinances.find((item) => item.appointmentId === linkedAppointment!.id);
         await saveFinancialSessionEntry(authUser, {
           id: existingFinance?.id,
@@ -617,9 +618,11 @@ export default function App() {
       }
 
       await refreshSnapshot(authUser);
-      notify('success', saved.sessionValue != null && saved.sessionValue > 0
-        ? 'Evolução salva e valor da sessão lançado no Financeiro.'
-        : 'Evolução cronológica registrada no prontuário.');
+      notify('success', appointmentUsesPackage
+        ? 'Evolução salva e sessão descontada do pacote, sem gerar nova receita.'
+        : saved.sessionValue != null && saved.sessionValue > 0
+          ? 'Evolução salva e valor da sessão lançado no Financeiro.'
+          : 'Evolução cronológica registrada no prontuário.');
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Erro ao salvar evolução ou atualizar agendamento.');
     }
