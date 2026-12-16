@@ -128,18 +128,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
   const inputClass = 'mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#1D4ED8] focus:ring-4 focus:ring-blue-100';
 
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-[#F7FAFF] px-4 py-7 sm:py-10">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-32 top-20 h-72 w-72 rounded-full bg-blue-100/70 blur-3xl" />
-        <div className="absolute -right-28 bottom-10 h-80 w-80 rounded-full bg-sky-100/80 blur-3xl" />
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-blue-100/70 to-transparent" />
-      </div>
-
+    <main className="flex min-h-screen items-center justify-center bg-white px-4 py-7 sm:py-10">
       <div className="w-full max-w-[470px]">
-        <section className="overflow-hidden rounded-[30px] border border-white/80 bg-white/95 shadow-[0_24px_80px_rgba(15,45,85,0.10)] backdrop-blur">
+        <section className="overflow-hidden bg-white">
           <div className="px-5 pb-7 pt-8 sm:px-9 sm:pb-9 sm:pt-9">
             <header className="flex flex-col items-center text-center">
-              <div className="mb-6 rounded-2xl bg-white p-2">
+              <div className="mb-6 self-start rounded-2xl bg-white p-0">
                 <Logo />
               </div>
               <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight text-[#0B1F3A] sm:text-3xl">
@@ -252,7 +246,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
               <span>Ambiente seguro · FisioAVApro</span>
             </footer>
           </div>
-          <div aria-hidden="true" className="h-2 bg-gradient-to-r from-blue-200 via-blue-500 to-sky-200" />
+
         </section>
       </div>
     </main>
