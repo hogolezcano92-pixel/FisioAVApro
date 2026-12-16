@@ -201,26 +201,45 @@ export default function AccessRouter() {
                 @keyframes welcomeMessageIn { 0% { opacity:0; clip-path:inset(0 0 100% 0); } 100% { opacity:1; clip-path:inset(0 0 0 0); } }
                 @media (prefers-reduced-motion: reduce) { .welcome-brand,.welcome-title,.welcome-message { animation:none!important; opacity:1; transform:none; filter:none; clip-path:none; } .welcome-light-beam,.welcome-light-orb,.welcome-light-floor { animation:none!important; opacity:.2; } }
               `}</style>
-              <div className="welcome-tech-loader mx-auto mt-8 w-full max-w-xs" role="progressbar" aria-label="Preparando ambiente de trabalho" aria-valuemin={0} aria-valuemax={100}>
-                <div className="welcome-tech-track relative h-3 overflow-hidden rounded-sm">
-                  <div className="welcome-tech-fill absolute inset-y-0 left-0 w-full origin-left" />
-                  <div className="welcome-tech-scan absolute inset-y-0 left-0 w-10" />
+              <div className="welcome-dna-loader mx-auto mt-7 w-full max-w-xs" role="progressbar" aria-label="Preparando ambiente de trabalho" aria-valuemin={0} aria-valuemax={100}>
+                <svg className="welcome-dna-visual mx-auto block w-full overflow-visible" viewBox="0 0 320 104" role="img" aria-label="Dupla hélice digital animada">
+                  <defs>
+                    <linearGradient id="welcomeDnaCyan" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#67e8f9"/><stop offset="1" stopColor="#0ea5e9"/></linearGradient>
+                    <linearGradient id="welcomeDnaViolet" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c4b5fd"/><stop offset="1" stopColor="#818cf8"/></linearGradient>
+                    <filter id="welcomeDnaGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                  </defs>
+                  <g className="welcome-dna-rungs" stroke="#7dd3fc" strokeWidth="1.4" opacity=".48">
+                    <path d="M24 25 Q160 94 296 25 M24 79 Q160 10 296 79 M48 19 L48 85 M72 28 L72 76 M96 40 L96 64 M120 51 L120 53 M144 57 L144 47 M168 57 L168 47 M192 51 L192 53 M216 40 L216 64 M240 28 L240 76 M264 19 L264 85"/>
+                  </g>
+                  <path className="welcome-dna-strand welcome-dna-strand-cyan" d="M24 25 C70 2 105 2 160 52 S250 102 296 79" fill="none" stroke="url(#welcomeDnaCyan)" strokeWidth="4" strokeLinecap="round" filter="url(#welcomeDnaGlow)"/>
+                  <path className="welcome-dna-strand welcome-dna-strand-violet" d="M24 79 C70 102 105 102 160 52 S250 2 296 25" fill="none" stroke="url(#welcomeDnaViolet)" strokeWidth="4" strokeLinecap="round" filter="url(#welcomeDnaGlow)"/>
+                  <circle r="4" fill="#a5f3fc" filter="url(#welcomeDnaGlow)"><animateMotion dur="3.8s" repeatCount="indefinite" path="M24 25 C70 2 105 2 160 52 S250 102 296 79"/></circle>
+                  <circle r="3.5" fill="#c4b5fd" filter="url(#welcomeDnaGlow)"><animateMotion dur="4.6s" repeatCount="indefinite" path="M24 79 C70 102 105 102 160 52 S250 2 296 25"/></circle>
+                </svg>
+                <div className="welcome-dna-track relative mt-1 h-1.5 overflow-hidden rounded-full">
+                  <div className="welcome-dna-progress absolute inset-y-0 left-0 w-full origin-left rounded-full"/>
+                  <div className="welcome-dna-scan absolute inset-y-0 left-0 w-12"/>
                 </div>
-                <div className="mt-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.22em] text-sky-200/75">
-                  <span>Inicializando sistema</span>
-                  <span className="welcome-tech-status">Conectando</span>
+                <div className="mt-3 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.2em] text-sky-200/75">
+                  <span>Sincronizando movimento</span>
+                  <span className="welcome-dna-status">Preparando módulos</span>
                 </div>
               </div>
               <p className="mt-3 text-xs text-slate-300">Preparando seu ambiente de trabalho…</p>
               <style>{`
-                .welcome-tech-track { background: repeating-linear-gradient(90deg,rgba(148,163,184,.17) 0 7px,transparent 7px 10px),rgba(255,255,255,.055); border:1px solid rgba(125,211,252,.22); box-shadow:inset 0 0 12px rgba(56,189,248,.12),0 0 18px rgba(56,189,248,.08); }
-                .welcome-tech-fill { transform:scaleX(0); background:repeating-linear-gradient(90deg,#67e8f9 0 7px,rgba(103,232,249,.22) 7px 10px); box-shadow:0 0 14px rgba(34,211,238,.8); animation:welcomeProgress 10s linear forwards; }
-                .welcome-tech-scan { opacity:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent); filter:blur(2px); animation:welcomeScan 10s linear forwards; }
-                .welcome-tech-status { animation:welcomeStatus 2s steps(2,end) infinite; }
-                @keyframes welcomeProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
-                @keyframes welcomeScan { 0% { left:0;opacity:0; } 4% { opacity:1; } 96% { opacity:1; } 100% { left:calc(100% - 2.5rem);opacity:0; } }
-                @keyframes welcomeStatus { 0%,100% { opacity:.55; } 50% { opacity:1; text-shadow:0 0 8px rgba(103,232,249,.8); } }
-                @media(prefers-reduced-motion:reduce) { .welcome-tech-fill { animation:none;transform:scaleX(1); } .welcome-tech-scan,.welcome-tech-status { animation:none;opacity:1; } }
+                .welcome-dna-strand { stroke-dasharray:460; stroke-dashoffset:0; animation:welcomeDnaFlow 5s linear infinite; }
+                .welcome-dna-strand-violet { animation-direction:reverse; animation-duration:6s; }
+                .welcome-dna-rungs { transform-origin:center; animation:welcomeDnaDepth 4s ease-in-out infinite; }
+                .welcome-dna-track { background:rgba(148,163,184,.13); border:1px solid rgba(125,211,252,.2); box-shadow:inset 0 0 9px rgba(56,189,248,.12),0 0 16px rgba(56,189,248,.08); }
+                .welcome-dna-progress { transform:scaleX(0); background:linear-gradient(90deg,#0ea5e9,#67e8f9 55%,#a78bfa); box-shadow:0 0 12px rgba(103,232,249,.85); animation:welcomeDnaProgress 10s linear forwards; }
+                .welcome-dna-scan { opacity:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent); filter:blur(2px); animation:welcomeDnaScan 10s linear forwards; }
+                .welcome-dna-status { animation:welcomeDnaPulse 1.8s ease-in-out infinite; }
+                @keyframes welcomeDnaFlow { to { stroke-dashoffset:-460; } }
+                @keyframes welcomeDnaDepth { 0%,100% { opacity:.35; transform:scaleY(.72); } 50% { opacity:.8; transform:scaleY(1); } }
+                @keyframes welcomeDnaProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+                @keyframes welcomeDnaScan { 0% { left:0;opacity:0; } 4% { opacity:1; } 96% { opacity:1; } 100% { left:calc(100% - 3rem);opacity:0; } }
+                @keyframes welcomeDnaPulse { 0%,100% { opacity:.55; } 50% { opacity:1; text-shadow:0 0 8px rgba(103,232,249,.8); } }
+                @media(prefers-reduced-motion:reduce) { .welcome-dna-strand,.welcome-dna-rungs,.welcome-dna-progress,.welcome-dna-scan,.welcome-dna-status { animation:none!important; } .welcome-dna-progress { transform:scaleX(1); } .welcome-dna-scan { display:none; } }
               `}</style>
             </div>
           </div>
