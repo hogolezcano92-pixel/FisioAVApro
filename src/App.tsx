@@ -184,7 +184,19 @@ export default function App() {
     exerciseLogs: [],
   });
 
-  const [route, setRoute] = useState<ActiveRoute>({ type: 'dashboard' });
+  const [route, setRoute] = useState<ActiveRoute>(() => {
+    // Ao voltar do visualizador externo de PDF no celular, restaura a tela
+    // financeira que originou o relatório, sem interferir na navegação normal.
+    try {
+      const returnAt = Number(window.sessionStorage.getItem('fisioava:return-to-finance-after-pdf') || 0);
+      window.sessionStorage.removeItem('fisioava:return-to-finance-after-pdf');
+      return returnAt > 0 && Date.now() - returnAt < 10 * 60 * 1000
+        ? { type: 'finance' }
+        : { type: 'dashboard' };
+    } catch {
+      return { type: 'dashboard' };
+    }
+  });
   const [portalPatientFocus, setPortalPatientFocus] = useState<string | undefined>(undefined);
 
   useLayoutEffect(() => {
@@ -270,9 +282,10 @@ export default function App() {
   }, [showWelcome]);
 
   const handleAuthenticated = async (user: AuthSessionUser) => {
-    setAuthUser(user);
+    // Esta função só é chamada após o envio bem-sucedido do formulário de login.
     setWelcomeAnimationKey((current) => current + 1);
     setShowWelcome(true);
+    setAuthUser(user);
     await refreshSnapshot(user);
   };
 
