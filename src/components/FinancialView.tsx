@@ -16,6 +16,7 @@ interface FinancialViewProps {
   sessionPackageAppointments: SessionPackageAppointment[];
   appointments: AppointmentRecord[];
   onLinkPackageAppointment: (packageId: string, appointmentId: string) => Promise<void>;
+  onCreateSessionPackage: (input: { patientId: string; totalSessions: number; totalValue: number; paymentStatus: 'pago' | 'pendente'; paymentMethod?: string | null; paymentDate: string }) => Promise<void>;
   expenses: FinancialExpense[];
   patients: PatientRecord[];
   onSaveSessionFinance: (entry: Omit<FinancialSessionEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<void>;
@@ -40,11 +41,13 @@ const PAYMENT_METHODS = [
 const EXPENSE_CATEGORIES = ['Materiais e equipamentos', 'Transporte', 'Aluguel e estrutura', 'Impostos e taxas', 'Marketing', 'Cursos e formação', 'Serviços', 'Outros'];
 
 export const FinancialView: React.FC<FinancialViewProps> = ({
-  user, sessionFinances, sessionPackages, sessionPackageAppointments, appointments, onLinkPackageAppointment, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
+  user, sessionFinances, sessionPackages, sessionPackageAppointments, appointments, onLinkPackageAppointment, onCreateSessionPackage, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
 }) => {
   const [month, setMonth] = useState(today().slice(0, 7));
   const [viewMode, setViewMode] = useState<'month' | 'general'>('month');
   const [expenseModal, setExpenseModal] = useState(false);
+  const [packageModal, setPackageModal] = useState(false);
+  const [packageForm, setPackageForm] = useState({ patientId: '', totalSessions: '5', totalValue: '', paymentStatus: 'pago' as 'pago' | 'pendente', paymentMethod: 'pix', paymentDate: today() });
   const [reportPatientId, setReportPatientId] = useState('');
   const [patientSearch, setPatientSearch] = useState('');
   const [packageAppointmentSelection, setPackageAppointmentSelection] = useState<Record<string, string>>({});
@@ -288,6 +291,32 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const markSessionPending = async (entry: FinancialSessionEntry) => {
     await onSaveSessionFinance({ ...entry, paymentStatus: 'pendente', paymentReceivedAt: null });
   };
+  const submitPackage = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    const totalSessions = Number(packageForm.totalSessions);
+    const totalValue = Number(packageForm.totalValue.replace(',', '.'));
+    if (!packageForm.patientId) { setError('Selecione o paciente do pacote.'); return; }
+    if (!Number.isInteger(totalSessions) || totalSessions < 1) { setError('Informe uma quantidade válida de sessões.'); return; }
+    if (!Number.isFinite(totalValue) || totalValue <= 0) { setError('Informe o valor total do pacote.'); return; }
+    if (!packageForm.paymentDate) { setError('Informe a data do pagamento ou vencimento.'); return; }
+    setSaving(true);
+    try {
+      await onCreateSessionPackage({
+        patientId: packageForm.patientId, totalSessions, totalValue,
+        paymentStatus: packageForm.paymentStatus,
+        paymentMethod: packageForm.paymentStatus === 'pago' ? packageForm.paymentMethod : null,
+        paymentDate: packageForm.paymentDate,
+      });
+      setPackageModal(false);
+      setPackageForm({ patientId: '', totalSessions: '5', totalValue: '', paymentStatus: 'pago', paymentMethod: 'pix', paymentDate: today() });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível criar o pacote.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const submitExpense = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
@@ -362,7 +391,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
 
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex items-center justify-between gap-3"><div><h2 className="font-bold text-[#0B1F3A]">Pacotes de sessões</h2><p className="mt-1 text-xs text-slate-500">Saldo atualizado automaticamente conforme os atendimentos vinculados são realizados.</p></div><span className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">{sessionPackages.length} pacote(s)</span></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-bold text-[#0B1F3A]">Pacotes de sessões</h2><p className="mt-1 text-xs text-slate-500">Cadastre pacotes por paciente e acompanhe o saldo conforme os atendimentos vinculados são realizados.</p></div><div className="flex items-center gap-2"><span className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">{sessionPackages.length} pacote(s)</span><button type="button" onClick={() => { setError(""); setPackageModal(true); }} disabled={patients.length===0} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0B1F3A] px-3 py-2 text-xs font-semibold text-white hover:bg-blue-900 disabled:opacity-50"><Plus className="h-4 w-4" /> Novo pacote</button></div></div>
         {sessionPackages.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">Nenhum pacote cadastrado.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">{sessionPackages.map((pkg) => {
           const patientAppointments = appointments.filter((a) => a.patientId === pkg.patientId && a.appointmentType === 'sessao' && a.status !== 'realizado' && !sessionPackageAppointments.some((link) => link.appointmentId === a.id));
           const remaining = Math.max(0, pkg.totalSessions - pkg.completedSessions);
@@ -371,6 +400,25 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
         })}</div>}
         {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
       </section>
+      {packageModal && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-3" role="dialog" aria-modal="true" aria-labelledby="new-package-title">
+          <form onSubmit={submitPackage} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-3"><div><h3 id="new-package-title" className="text-lg font-bold text-[#0B1F3A]">Novo pacote de sessões</h3><p className="mt-1 text-xs text-slate-500">O pacote será vinculado ao paciente e o valor será lançado uma única vez no financeiro.</p></div><button type="button" onClick={() => setPackageModal(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Fechar"><X className="h-4 w-4" /></button></div>
+            <label className="block text-xs font-semibold text-slate-700">Paciente<select required value={packageForm.patientId} onChange={e=>setPackageForm(p=>({...p,patientId:e.target.value}))} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"><option value="">Selecione o paciente</option>{patients.slice().sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR')).map(p=><option key={p.id} value={p.id}>{p.fullName}</option>)}</select></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-slate-700">Quantidade de sessões<input required type="number" min="1" step="1" value={packageForm.totalSessions} onChange={e=>setPackageForm(p=>({...p,totalSessions:e.target.value}))} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" /></label>
+              <label className="block text-xs font-semibold text-slate-700">Valor total (R$)<input required inputMode="decimal" placeholder="Ex.: 750,00" value={packageForm.totalValue} onChange={e=>setPackageForm(p=>({...p,totalValue:e.target.value}))} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" /></label>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-slate-700">Situação do pagamento<select value={packageForm.paymentStatus} onChange={e=>setPackageForm(p=>({...p,paymentStatus:e.target.value as 'pago'|'pendente'}))} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"><option value="pago">Pago</option><option value="pendente">Pendente</option></select></label>
+              <label className="block text-xs font-semibold text-slate-700">{packageForm.paymentStatus==='pago'?'Forma de pagamento':'Forma prevista'}<select value={packageForm.paymentMethod} onChange={e=>setPackageForm(p=>({...p,paymentMethod:e.target.value}))} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">{PAYMENT_METHODS.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+            </div>
+            <label className="block text-xs font-semibold text-slate-700">{packageForm.paymentStatus==='pago'?'Data do recebimento':'Data de vencimento'}<input required type="date" value={packageForm.paymentDate} onChange={e=>setPackageForm(p=>({...p,paymentDate:e.target.value}))} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" /></label>
+            {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+            <div className="flex justify-end gap-2 pt-1"><button type="button" onClick={()=>setPackageModal(false)} className="min-h-11 rounded-xl border border-slate-300 px-4 text-xs font-semibold text-slate-700">Cancelar</button><button type="submit" disabled={saving} className="min-h-11 rounded-xl bg-blue-700 px-5 text-xs font-semibold text-white disabled:opacity-50">{saving?'Salvando...':'Criar pacote'}</button></div>
+          </form>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
           <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">{viewMode === 'general' ? 'Total recebido' : 'Recebido no mês'}</span><span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><TrendingUp className="h-5 w-5" /></span></div>
