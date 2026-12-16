@@ -3,6 +3,8 @@ import {
   AppointmentRecord,
   FinancialExpense,
   FinancialSessionEntry,
+  SessionPackage,
+  SessionPackageAppointment,
   AssessmentRecord,
   AuthSessionUser,
   ClinicalDocumentRecord,
@@ -35,6 +37,8 @@ export interface ClinicalStoreSnapshot {
   treatmentPlans: TreatmentPlanRecord[];
   appointments: AppointmentRecord[];
   sessionFinances: FinancialSessionEntry[];
+  sessionPackages: SessionPackage[];
+  sessionPackageAppointments: SessionPackageAppointment[];
   expenses: FinancialExpense[];
   exercisePrescriptions: PatientExercisePrescription[];
   exerciseLogs: PatientExerciseLog[];
@@ -49,6 +53,8 @@ const emptySnapshot = (): ClinicalStoreSnapshot => ({
   treatmentPlans: [],
   appointments: [],
   sessionFinances: [],
+  sessionPackages: [],
+  sessionPackageAppointments: [],
   expenses: [],
   exercisePrescriptions: [],
   exerciseLogs: [],
@@ -323,13 +329,15 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
       treatmentPlans: [...sessionMemoryStore.treatmentPlans],
       appointments: [...sessionMemoryStore.appointments],
       sessionFinances: [...sessionMemoryStore.sessionFinances],
+      sessionPackages: [...sessionMemoryStore.sessionPackages],
+      sessionPackageAppointments: [...sessionMemoryStore.sessionPackageAppointments],
       expenses: [...sessionMemoryStore.expenses],
       exercisePrescriptions: [...sessionMemoryStore.exercisePrescriptions],
       exerciseLogs: [...sessionMemoryStore.exerciseLogs],
     };
   }
 
-  const [pRes, aRes, eRes, rRes, dRes, tpRes, apRes, fsRes, fxRes, epRes, elRes] = await Promise.all([
+  const [pRes, aRes, eRes, rRes, dRes, tpRes, apRes, fsRes, spRes, spaRes, fxRes, epRes, elRes] = await Promise.all([
     supabase.from('patients').select('*').order('full_name', { ascending: true }),
     supabase.from('assessments').select('*').order('evaluation_date', { ascending: false }),
     supabase.from('evolutions').select('*').order('session_date', { ascending: false }),
@@ -338,13 +346,15 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
     supabase.from('treatment_plans').select('*').order('start_date', { ascending: false }),
     supabase.from('appointments').select('*').order('scheduled_date', { ascending: false }),
     supabase.from('financial_session_entries').select('*').order('session_date', { ascending: false }),
+    supabase.from('session_packages').select('*').order('created_at', { ascending: false }),
+    supabase.from('session_package_appointments').select('*'),
     supabase.from('financial_expenses').select('*').order('due_date', { ascending: false }),
     supabase.from('patient_exercise_prescriptions').select('*').order('created_at', { ascending: false }),
     supabase.from('patient_exercise_logs').select('*').order('performed_at', { ascending: false }),
   ]);
 
   const firstError =
-    pRes.error || aRes.error || eRes.error || rRes.error || dRes.error || tpRes.error || apRes.error || fsRes.error || fxRes.error || epRes.error || elRes.error;
+    pRes.error || aRes.error || eRes.error || rRes.error || dRes.error || tpRes.error || apRes.error || fsRes.error || spRes.error || spaRes.error || fxRes.error || epRes.error || elRes.error;
   if (firstError) {
     throw new Error(`Erro ao carregar prontuários: ${firstError.message}`);
   }
@@ -397,6 +407,8 @@ export async function loadClinicalSnapshot(user: AuthSessionUser): Promise<Clini
     treatmentPlans: (tpRes.data ?? []).map((r) => mapTreatmentPlanFromDb(r as Record<string, unknown>)),
     appointments: (apRes.data ?? []).map((r) => mapAppointmentFromDb(r as Record<string, unknown>)),
     sessionFinances: (fsRes.data ?? []).map((r) => mapFinancialSessionEntryFromDb(r as Record<string, unknown>)),
+    sessionPackages: (spRes.data ?? []).map((r) => ({ id: String(r.id), userId: String(r.user_id), patientId: String(r.patient_id), packageName: String(r.package_name ?? 'Pacote'), totalSessions: Number(r.total_sessions), completedSessions: Number(r.completed_sessions), totalValue: Number(r.total_value), paymentStatus: r.payment_status as 'pago' | 'pendente', paymentReceivedAt: r.payment_received_at ? String(r.payment_received_at) : null, sourceFinancialEntryId: r.source_financial_entry_id ? String(r.source_financial_entry_id) : null })),
+    sessionPackageAppointments: (spaRes.data ?? []).map((r) => ({ id: String(r.id), packageId: String(r.package_id), appointmentId: String(r.appointment_id) })),
     expenses: (fxRes.data ?? []).map((r) => mapFinancialExpenseFromDb(r as Record<string, unknown>)),
     exercisePrescriptions: (epRes.data ?? []).map((r) => convertDbExercisePrescription(r as Record<string, unknown>)),
     exerciseLogs: (elRes.data ?? []).map((r) => mapExerciseLogFromDb(r as Record<string, unknown>)),
@@ -906,6 +918,19 @@ export async function saveFinancialSessionEntry(
   }, { onConflict: entry.assessmentId ? 'assessment_id' : 'appointment_id' }).select('*').single();
   if (error || !data) throw new Error(`Erro ao salvar lançamento da sessão: ${error?.message || 'registro não retornado'}`);
   return mapFinancialSessionEntryFromDb(data as Record<string, unknown>);
+}
+
+
+export async function linkAppointmentToSessionPackage(user: AuthSessionUser, packageId: string, appointmentId: string): Promise<void> {
+ if (!packageId || !appointmentId) throw new Error('Selecione o pacote e o atendimento.');
+ if (user.mode !== 'supabase' || !supabase) throw new Error('O controle de pacotes exige conexão com o Supabase.');
+ const { data: pkg, error: pkgError } = await supabase.from('session_packages').select('id,patient_id,user_id,total_sessions,completed_sessions').eq('id', packageId).eq('user_id', user.id).single();
+ if (pkgError || !pkg) throw new Error('Pacote não encontrado ou sem acesso.');
+ const { data: appt, error: apptError } = await supabase.from('appointments').select('id,patient_id,user_id').eq('id', appointmentId).eq('user_id', user.id).single();
+ if (apptError || !appt || appt.patient_id !== pkg.patient_id) throw new Error('O atendimento não pertence ao paciente deste pacote.');
+ if (Number(pkg.completed_sessions) >= Number(pkg.total_sessions)) throw new Error('Este pacote já foi totalmente utilizado.');
+ const { error } = await supabase.from('session_package_appointments').insert({ user_id: user.id, package_id: packageId, appointment_id: appointmentId });
+ if (error) throw new Error(error.code === '23505' ? 'Este atendimento já está vinculado a um pacote.' : 'Não foi possível vincular a sessão: ' + error.message);
 }
 
 export async function saveFinancialExpense(
