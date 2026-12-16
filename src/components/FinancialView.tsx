@@ -97,8 +97,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       id: entry.id, kind: 'income' as const,
       date: entry.paymentStatus === 'pago' ? (entry.paymentReceivedAt || entry.sessionDate) : entry.sessionDate,
       title: patientNames.get(entry.patientId) || 'Paciente',
-      subtitle: (entry.paymentMethod || '').toLowerCase().includes('pacote de 5 sessões')
-        ? 'Pacote de 5 sessões'
+      subtitle: sessionPackages.some((pkg) => pkg.sourceFinancialEntryId === entry.id)
+        ? 'Pacote de sessões'
         : entry.assessmentId
           ? 'Avaliação fisioterapêutica'
           : entry.appointmentId
@@ -246,8 +246,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       body: patientEntries.map((entry) => [
         formatDatePtBr(entry.sessionDate),
         entry.sessionTime || '—',
-        (entry.paymentMethod || '').toLowerCase().includes('pacote de 5 sessões')
-          ? 'Pacote de 5 sessões'
+        sessionPackages.some((pkg) => pkg.sourceFinancialEntryId === entry.id)
+          ? 'Pacote de sessões'
           : entry.assessmentId ? 'Avaliação fisioterapêutica' : entry.appointmentId ? 'Sessão de fisioterapia' : 'Atendimento',
         entry.paymentStatus === 'pago' ? 'Recebido' : 'Pendente',
         paymentMethodLabel(entry.paymentMethod),
