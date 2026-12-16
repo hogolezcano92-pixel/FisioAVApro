@@ -74,6 +74,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
     setLoading(true);
     try {
       if (mode === 'login') {
+        if (accountType === 'collaborator') window.sessionStorage.setItem('fisioava:show-collaborator-welcome', '1');
         const user = await signInWithSupabase(email.trim(), password);
         onAuthenticated(user);
       } else {
@@ -108,6 +109,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
         }
       }
     } catch (err) {
+      window.sessionStorage.removeItem('fisioava:show-collaborator-welcome');
       setErrorMsg(err instanceof Error ? err.message : 'Falha na autenticação.');
     } finally {
       setLoading(false);
