@@ -6,12 +6,16 @@ import {
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { AuthSessionUser, FinancialExpense, FinancialSessionEntry, PatientRecord } from '../types/clinical';
+import { AppointmentRecord, AuthSessionUser, FinancialExpense, FinancialSessionEntry, PatientRecord, SessionPackage, SessionPackageAppointment } from '../types/clinical';
 import { formatDatePtBr, PROFESSIONAL_INFO } from '../utils/calculations';
 
 interface FinancialViewProps {
   user: AuthSessionUser;
   sessionFinances: FinancialSessionEntry[];
+  sessionPackages: SessionPackage[];
+  sessionPackageAppointments: SessionPackageAppointment[];
+  appointments: AppointmentRecord[];
+  onLinkPackageAppointment: (packageId: string, appointmentId: string) => Promise<void>;
   expenses: FinancialExpense[];
   patients: PatientRecord[];
   onSaveSessionFinance: (entry: Omit<FinancialSessionEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<void>;
@@ -36,13 +40,15 @@ const PAYMENT_METHODS = [
 const EXPENSE_CATEGORIES = ['Materiais e equipamentos', 'Transporte', 'Aluguel e estrutura', 'Impostos e taxas', 'Marketing', 'Cursos e formação', 'Serviços', 'Outros'];
 
 export const FinancialView: React.FC<FinancialViewProps> = ({
-  user, sessionFinances, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
+  user, sessionFinances, sessionPackages, sessionPackageAppointments, appointments, onLinkPackageAppointment, expenses, patients, onSaveSessionFinance, onSaveExpense, onDeleteExpense, onBack,
 }) => {
   const [month, setMonth] = useState(today().slice(0, 7));
   const [viewMode, setViewMode] = useState<'month' | 'general'>('month');
   const [expenseModal, setExpenseModal] = useState(false);
   const [reportPatientId, setReportPatientId] = useState('');
   const [patientSearch, setPatientSearch] = useState('');
+  const [packageAppointmentSelection, setPackageAppointmentSelection] = useState<Record<string, string>>({});
+  const [linkingPackageId, setLinkingPackageId] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [expenseForm, setExpenseForm] = useState({
@@ -354,6 +360,17 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
         </div>
       </section>
 
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex items-center justify-between gap-3"><div><h2 className="font-bold text-[#0B1F3A]">Pacotes de sessões</h2><p className="mt-1 text-xs text-slate-500">Saldo atualizado automaticamente conforme os atendimentos vinculados são realizados.</p></div><span className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">{sessionPackages.length} pacote(s)</span></div>
+        {sessionPackages.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500">Nenhum pacote cadastrado.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">{sessionPackages.map((pkg) => {
+          const patientAppointments = appointments.filter((a) => a.patientId === pkg.patientId && a.appointmentType === 'sessao' && !sessionPackageAppointments.some((link) => link.appointmentId === a.id));
+          const remaining = Math.max(0, pkg.totalSessions - pkg.completedSessions);
+          const selected = packageAppointmentSelection[pkg.id] || '';
+          return <article key={pkg.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><div className="flex items-start justify-between gap-2"><div><p className="font-semibold text-slate-800">{patientNames.get(pkg.patientId) || 'Paciente'}</p><p className="text-xs text-slate-500">{pkg.packageName} · {money(pkg.totalValue)}</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">{pkg.paymentStatus === 'pago' ? 'Pago' : 'Pendente'}</span></div><div className="mt-4 flex items-end justify-between"><div><p className="text-2xl font-bold tabular-nums text-[#0B1F3A]">{remaining}<span className="ml-1 text-sm font-medium text-slate-500">restantes</span></p><p className="text-xs text-slate-500">{pkg.completedSessions} de {pkg.totalSessions} realizadas</p></div><div className="text-right"><p className="text-sm font-bold text-slate-700">{money(pkg.totalValue)}</p><p className="text-[10px] text-slate-500">valor do pacote</p></div></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-blue-600 transition-all" style={{width: (Math.min(100,pkg.completedSessions/pkg.totalSessions*100)) + '%'}} /></div><div className="mt-4 flex flex-col gap-2 sm:flex-row">{remaining > 0 && <><select value={selected} onChange={(e) => setPackageAppointmentSelection((prev) => ({...prev,[pkg.id]:e.target.value}))} className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-xs"><option value="">Vincular atendimento do paciente...</option>{patientAppointments.map((a) => <option key={a.id} value={a.id}>{formatDatePtBr(a.scheduledDate)} · {a.status === 'realizado' ? 'Realizado' : a.status} · {a.scheduledTime || '--:--'}</option>)}</select><button type="button" disabled={!selected || linkingPackageId===pkg.id} onClick={async()=>{setLinkingPackageId(pkg.id);setError('');try{await onLinkPackageAppointment(pkg.id,selected);setPackageAppointmentSelection((prev)=>({...prev,[pkg.id]:''}));}catch(e){setError(e instanceof Error?e.message:'Não foi possível vincular.');}finally{setLinkingPackageId('');}}} className="min-h-10 rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white disabled:opacity-50">{linkingPackageId===pkg.id?'Vinculando...':'Vincular sessão'}</button></>}</div><p className="mt-2 text-[10px] text-slate-500">Atendimentos já vinculados não podem ser usados novamente. O desconto ocorre quando o status fica como “realizado”.</p></article>;
+        })}</div>}
+        {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+      </section>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-sm">
           <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">{viewMode === 'general' ? 'Total recebido' : 'Recebido no mês'}</span><span className="rounded-xl bg-emerald-100 p-2 text-emerald-700"><TrendingUp className="h-5 w-5" /></span></div>
