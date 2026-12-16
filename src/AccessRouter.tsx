@@ -20,23 +20,30 @@ function mapUser(session: Session): AuthSessionUser {
   };
 }
 
-function WelcomeCorporateMark() {
+function WelcomeFlowMark() {
   return (
-    <div className="welcome-corporate-mark relative mx-auto mb-7 grid h-44 w-44 place-items-center" aria-hidden="true">
-      <div className="absolute inset-1 rounded-[2.4rem] border border-sky-300/25 rotate-45 animate-[corporateOrbit_18s_linear_infinite]" />
-      <div className="absolute inset-4 rounded-[2rem] border border-white/10 -rotate-12" />
-      <div className="absolute inset-7 rounded-[1.7rem] bg-gradient-to-br from-sky-300/20 via-cyan-300/10 to-indigo-400/20 shadow-[0_0_55px_rgba(56,189,248,.16)] backdrop-blur-sm" />
-      <svg className="relative z-10 h-28 w-28 drop-shadow-[0_8px_22px_rgba(56,189,248,.25)]" viewBox="0 0 120 120" fill="none">
-        <rect x="23" y="23" width="74" height="74" rx="22" stroke="#BAE6FD" strokeOpacity=".85" strokeWidth="2"/>
-        <path d="M60 38V82M38 60H82" stroke="url(#corporateCross)" strokeWidth="9" strokeLinecap="round"/>
-        <circle cx="60" cy="60" r="34" stroke="#67E8F9" strokeOpacity=".25" strokeWidth="1.5" strokeDasharray="3 7"/>
-        <defs><linearGradient id="corporateCross" x1="38" y1="38" x2="82" y2="82" gradientUnits="userSpaceOnUse"><stop stopColor="#E0F2FE"/><stop offset=".5" stopColor="#67E8F9"/><stop offset="1" stopColor="#A5B4FC"/></linearGradient></defs>
+    <div className="welcome-flow-mark relative mx-auto mb-7 grid h-44 w-44 place-items-center" aria-hidden="true">
+      <div className="absolute inset-3 rounded-full border border-cyan-200/20" />
+      <div className="absolute inset-7 rounded-full border border-sky-200/15" />
+      <svg className="relative z-10 h-36 w-36 overflow-visible" viewBox="0 0 144 144" fill="none">
+        <defs>
+          <linearGradient id="flowStroke" x1="20" y1="20" x2="124" y2="124" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#BAE6FD"/><stop offset=".52" stopColor="#67E8F9"/><stop offset="1" stopColor="#A5B4FC"/>
+          </linearGradient>
+          <filter id="flowGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <path className="flow-line flow-line-one" d="M24 91C39 91 39 52 58 52C75 52 73 91 91 91C104 91 107 67 121 67" stroke="url(#flowStroke)" strokeWidth="5" strokeLinecap="round" filter="url(#flowGlow)"/>
+        <path className="flow-line flow-line-two" d="M23 70C39 70 43 103 60 103C78 103 80 39 99 39C108 39 113 49 121 49" stroke="url(#flowStroke)" strokeWidth="3.5" strokeLinecap="round" opacity=".8"/>
+        <circle cx="24" cy="91" r="4" fill="#BAE6FD"/><circle cx="121" cy="67" r="4" fill="#A5B4FC"/>
       </svg>
-      <span className="absolute -right-1 top-7 h-3 w-3 rounded-full bg-cyan-200 shadow-[0_0_18px_5px_rgba(103,232,249,.45)] animate-pulse" />
-      <span className="absolute -bottom-1 left-8 h-2 w-2 rounded-full bg-sky-200 shadow-[0_0_14px_4px_rgba(125,211,252,.4)] animate-pulse" />
       <style>{`
-        @keyframes corporateOrbit { to { transform: rotate(405deg); } }
-        @media (prefers-reduced-motion: reduce) { .welcome-corporate-mark * { animation: none !important; } }
+        .flow-line-one { stroke-dasharray: 190; stroke-dashoffset: 190; animation: flowDraw 2.8s ease-in-out infinite alternate; }
+        .flow-line-two { stroke-dasharray: 190; stroke-dashoffset: -190; animation: flowDrawBack 3.4s ease-in-out infinite alternate; }
+        @keyframes flowDraw { to { stroke-dashoffset: 0; } }
+        @keyframes flowDrawBack { to { stroke-dashoffset: 0; } }
+        @media (prefers-reduced-motion: reduce) { .flow-line { animation: none !important; stroke-dashoffset: 0; } }
       `}</style>
     </div>
   );
@@ -99,7 +106,7 @@ export default function AccessRouter() {
 
     supabase.auth.getSession().then(({ data }) => resolveAccess(data.session));
     const { data: authListener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'SIGNED_IN') pendingCollaboratorLogin.current = true;
+      if (event === 'SIGNED_IN' && window.sessionStorage.getItem('fisioava:show-collaborator-welcome') === '1') {\n        window.sessionStorage.removeItem('fisioava:show-collaborator-welcome');\n        pendingCollaboratorLogin.current = true;\n      }
       if (event === 'SIGNED_OUT') {
         pendingCollaboratorLogin.current = false;
         setShowCollaboratorWelcome(false);
@@ -161,7 +168,7 @@ export default function AccessRouter() {
             <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl animate-pulse" />
             <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'radial-gradient(rgba(186,230,253,.7) 1px, transparent 1px)', backgroundSize: '34px 34px' }} />
             <div className="relative mx-auto w-full max-w-lg text-center animate-[fadeInUp_800ms_ease-out_both]">
-              <WelcomeCorporateMark />
+              <WelcomeFlowMark />
               <p className="text-xs font-bold uppercase tracking-[0.32em] text-sky-300 animate-[fadeInUp_900ms_ease-out_both]">FisioAVApro</p>
               <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl animate-[fadeInUp_1s_ease-out_both]">Seja bem-vindo(a), {mapUser(session).fullName}!</h1>
               <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-200 sm:text-base animate-[fadeInUp_1200ms_ease-out_both]">Cuidar em equipe faz toda a diferença. Que este espaço fortaleça a colaboração, o conhecimento e o cuidado com cada paciente.</p>
