@@ -192,13 +192,6 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
               </div>
             )}
 
-            {isSupabaseConfigured && (
-              <div className="mt-6 flex rounded-xl bg-slate-100 p-1">
-                <button type="button" onClick={() => { setMode('login'); setErrorMsg(''); setInfoMsg(''); }} className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition ${mode === 'login' ? 'bg-white text-[#0B1F3A] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>Entrar</button>
-                <button type="button" onClick={() => { setMode('signup'); setErrorMsg(''); setInfoMsg(''); }} className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition ${mode === 'signup' ? 'bg-white text-[#0B1F3A] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>Criar conta</button>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {(!isSupabaseConfigured || mode === 'signup') && accountType === 'professional' && (
                 <>
