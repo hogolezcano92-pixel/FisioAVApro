@@ -966,17 +966,35 @@ export const PatientRecordView: React.FC<PatientRecordViewProps> = ({
                       <button
                         type="button"
                         onClick={async () => {
-                          const res = generateAssessmentPdf(asm);
-                          await onArchiveGeneratedPdf({
-                            patientId: patient.id,
-                            relatedRecordId: asm.id,
-                            documentType: 'avaliacao_inicial',
-                            title: `Avaliação — ${spec.name}`,
-                            specialtyId: asm.specialtyId,
-                            documentDate: asm.identification.evaluationDate,
-                            blob: res.blob,
-                            fileName: res.filename,
-                          });
+                          try {
+                            const res = generateAssessmentPdf(asm);
+                            // Abre o PDF imediatamente por ação direta do usuário,
+                            // antes da operação assíncrona de arquivamento (Safari/iOS).
+                            const previewUrl = URL.createObjectURL(res.blob);
+                            const previewWindow = window.open(previewUrl, '_blank');
+                            if (!previewWindow) {
+                              const link = document.createElement('a');
+                              link.href = previewUrl;
+                              link.download = res.filename;
+                              link.rel = 'noopener noreferrer';
+                              document.body.appendChild(link);
+                              link.click();
+                              link.remove();
+                            }
+                            window.setTimeout(() => URL.revokeObjectURL(previewUrl), 60000);
+                            await onArchiveGeneratedPdf({
+                              patientId: patient.id,
+                              relatedRecordId: asm.id,
+                              documentType: 'avaliacao_inicial',
+                              title: `Avaliação — ${spec.name}`,
+                              specialtyId: asm.specialtyId,
+                              documentDate: asm.identification.evaluationDate,
+                              blob: res.blob,
+                              fileName: res.filename,
+                            });
+                          } catch (error) {
+                            console.error('Falha ao gerar PDF da avaliação:', error);
+                          }
                         }}
                         className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                       >
