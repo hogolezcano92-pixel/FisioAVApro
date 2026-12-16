@@ -264,8 +264,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <span>lezcanofisioterapia.com.br</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <span className="text-slate-600">{PROFESSIONAL_INFO.instagram}</span>
               </div>
             </div>
           </div>
