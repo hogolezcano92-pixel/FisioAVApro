@@ -39,12 +39,12 @@ export const Logo: React.FC<LogoProps> = ({ compact = false, darkSurface = false
           } ${darkSurface ? 'text-white' : 'text-[#0B1F3A]'}`}
         >
           <span className="block">FISIO</span>
-          <span className="block text-[10px] font-semibold tracking-[0.24em] text-cyan-300">HEALTH</span>
+          <span className="block text-[10px] font-semibold tracking-[0.24em] text-sky-400">HEALTH</span>
         </div>
         {!compact && (
           <div
             className={`text-[11px] font-medium whitespace-nowrap ${
-              darkSurface ? 'text-slate-300' : 'text-slate-500'
+              darkSurface ? 'text-slate-300' : 'text-slate-600'
             }`}
           >
             Tecnologia em saúde e movimento
