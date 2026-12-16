@@ -181,11 +181,27 @@ export default function AccessRouter() {
                 @keyframes welcomeMessageIn { 0% { opacity:0; clip-path:inset(0 0 100% 0); } 100% { opacity:1; clip-path:inset(0 0 0 0); } }
                 @media (prefers-reduced-motion: reduce) { .welcome-brand,.welcome-title,.welcome-message { animation:none!important; opacity:1; transform:none; filter:none; clip-path:none; } }
               `}</style>
-              <div className="mx-auto mt-8 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15 shadow-inner">
-                <div className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-300 via-cyan-200 to-violet-300 animate-[welcomeProgress_10s_linear_forwards] shadow-[0_0_16px_rgba(125,211,252,0.6)]" />
+              <div className="welcome-tech-loader mx-auto mt-8 w-full max-w-xs" role="progressbar" aria-label="Preparando ambiente de trabalho" aria-valuemin={0} aria-valuemax={100}>
+                <div className="welcome-tech-track relative h-3 overflow-hidden rounded-sm">
+                  <div className="welcome-tech-fill absolute inset-y-0 left-0 w-full origin-left" />
+                  <div className="welcome-tech-scan absolute inset-y-0 left-0 w-10" />
+                </div>
+                <div className="mt-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.22em] text-sky-200/75">
+                  <span>Inicializando sistema</span>
+                  <span className="welcome-tech-status">Conectando</span>
+                </div>
               </div>
               <p className="mt-3 text-xs text-slate-300">Preparando seu ambiente de trabalho…</p>
-              <style>{`@keyframes welcomeProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }`}</style>
+              <style>{`
+                .welcome-tech-track { background: repeating-linear-gradient(90deg,rgba(148,163,184,.17) 0 7px,transparent 7px 10px),rgba(255,255,255,.055); border:1px solid rgba(125,211,252,.22); box-shadow:inset 0 0 12px rgba(56,189,248,.12),0 0 18px rgba(56,189,248,.08); }
+                .welcome-tech-fill { transform:scaleX(0); background:repeating-linear-gradient(90deg,#67e8f9 0 7px,rgba(103,232,249,.22) 7px 10px); box-shadow:0 0 14px rgba(34,211,238,.8); animation:welcomeProgress 10s linear forwards; }
+                .welcome-tech-scan { opacity:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent); filter:blur(2px); animation:welcomeScan 10s linear forwards; }
+                .welcome-tech-status { animation:welcomeStatus 2s steps(2,end) infinite; }
+                @keyframes welcomeProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+                @keyframes welcomeScan { 0% { left:0;opacity:0; } 4% { opacity:1; } 96% { opacity:1; } 100% { left:calc(100% - 2.5rem);opacity:0; } }
+                @keyframes welcomeStatus { 0%,100% { opacity:.55; } 50% { opacity:1; text-shadow:0 0 8px rgba(103,232,249,.8); } }
+                @media(prefers-reduced-motion:reduce) { .welcome-tech-fill { animation:none;transform:scaleX(1); } .welcome-tech-scan,.welcome-tech-status { animation:none;opacity:1; } }
+              `}</style>
             </div>
           </div>
         )}
