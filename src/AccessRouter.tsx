@@ -20,31 +20,28 @@ function mapUser(session: Session): AuthSessionUser {
   };
 }
 
-function WelcomeFlowMark() {
+function WelcomePhysioMark() {
   return (
-    <div className="welcome-flow-mark relative mx-auto mb-7 grid h-44 w-44 place-items-center" aria-hidden="true">
-      <div className="absolute inset-3 rounded-full border border-cyan-200/20" />
-      <div className="absolute inset-7 rounded-full border border-sky-200/15" />
-      <svg className="relative z-10 h-36 w-36 overflow-visible" viewBox="0 0 144 144" fill="none">
+    <div className="welcome-physio-mark relative mx-auto mb-7 grid h-52 w-44 place-items-center" aria-hidden="true">
+      <svg className="relative z-10 h-full w-full overflow-visible" viewBox="0 0 180 220" fill="none">
         <defs>
-          <linearGradient id="flowStroke" x1="20" y1="20" x2="124" y2="124" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#BAE6FD"/><stop offset=".52" stopColor="#67E8F9"/><stop offset="1" stopColor="#A5B4FC"/>
+          <linearGradient id="physioGold" x1="90" y1="24" x2="90" y2="194" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FDE68A"/><stop offset=".48" stopColor="#EAB308"/><stop offset="1" stopColor="#CA8A04"/>
           </linearGradient>
-          <filter id="flowGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          <filter id="physioGlow" x="-50%" y="-30%" width="200%" height="160%">
+            <feGaussianBlur stdDeviation="2.8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
         </defs>
-        <path className="flow-line flow-line-one" d="M24 91C39 91 39 52 58 52C75 52 73 91 91 91C104 91 107 67 121 67" stroke="url(#flowStroke)" strokeWidth="5" strokeLinecap="round" filter="url(#flowGlow)"/>
-        <path className="flow-line flow-line-two" d="M23 70C39 70 43 103 60 103C78 103 80 39 99 39C108 39 113 49 121 49" stroke="url(#flowStroke)" strokeWidth="3.5" strokeLinecap="round" opacity=".8"/>
-        <circle cx="24" cy="91" r="4" fill="#BAE6FD"/><circle cx="121" cy="67" r="4" fill="#A5B4FC"/>
+        <ellipse className="physio-outline" cx="90" cy="108" rx="79" ry="101" stroke="#A87955" strokeWidth="3"/>
+        <ellipse className="physio-outline-inner" cx="90" cy="108" rx="73" ry="95" stroke="#D6B59B" strokeWidth="1.5"/>
+        <path className="physio-bolt" d="M101 19 L68 91 L91 84 L76 126 L108 113 L88 198 L116 105 L94 112 L111 72 L91 80 Z" fill="url(#physioGold)" stroke="#FDE68A" strokeWidth="1.5" strokeLinejoin="round" filter="url(#physioGlow)"/>
+        <path className="physio-snake physio-snake-one" d="M48 52 C32 45 26 55 31 66 C38 82 75 82 112 94 C139 103 137 122 111 130 C84 139 51 128 47 145 C43 161 74 168 101 178 C112 182 110 192 96 199" stroke="#087443" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/>
+        <path className="physio-snake physio-snake-two" d="M132 52 C148 45 154 55 149 66 C142 82 105 82 68 94 C41 103 43 122 69 130 C96 139 129 128 133 145 C137 161 106 168 79 178 C68 182 70 192 84 199" stroke="#087443" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/>
+        <path className="physio-head" d="M29 58 C23 49 31 40 43 42 C51 43 56 47 61 51 C55 57 47 60 38 60 Z M151 58 C157 49 149 40 137 42 C129 43 124 47 119 51 C125 57 133 60 142 60 Z" fill="#087443" stroke="#064E3B" strokeWidth="1.5"/>
+        <path className="physio-eye" d="M39 48 L44 49 M141 48 L136 49" stroke="#071A33" strokeWidth="2.2" strokeLinecap="round"/>
+        <path className="physio-caption" d="M42 205 Q90 216 138 205" stroke="#D6B59B" strokeWidth="1.5" strokeLinecap="round"/>
       </svg>
-      <style>{`
-        .flow-line-one { stroke-dasharray: 190; stroke-dashoffset: 190; animation: flowDraw 2.8s ease-in-out infinite alternate; }
-        .flow-line-two { stroke-dasharray: 190; stroke-dashoffset: -190; animation: flowDrawBack 3.4s ease-in-out infinite alternate; }
-        @keyframes flowDraw { to { stroke-dashoffset: 0; } }
-        @keyframes flowDrawBack { to { stroke-dashoffset: 0; } }
-        @media (prefers-reduced-motion: reduce) { .flow-line { animation: none !important; stroke-dashoffset: 0; } }
-      `}</style>
+      <style>{'.physio-outline,.physio-outline-inner{stroke-dasharray:570;stroke-dashoffset:570;animation:physioDraw 2.1s ease-out .1s forwards}.physio-outline-inner{animation-delay:.35s}.physio-bolt{stroke-dasharray:360;stroke-dashoffset:360;animation:physioDraw 2.1s ease-out 1.7s forwards}.physio-snake{fill:none;stroke-dasharray:430;stroke-dashoffset:430;animation:physioDraw 3.1s ease-in-out 3.1s forwards}.physio-snake-two{animation-delay:4.1s}.physio-head{opacity:0;animation:physioFade .7s ease-out 6.4s forwards}.physio-eye{opacity:0;animation:physioFade .5s ease-out 6.8s forwards}.physio-caption{stroke-dasharray:120;stroke-dashoffset:120;animation:physioDraw 1s ease-out 7.1s forwards}@keyframes physioDraw{to{stroke-dashoffset:0}}@keyframes physioFade{to{opacity:1}}@media(prefers-reduced-motion:reduce){.physio-outline,.physio-outline-inner,.physio-bolt,.physio-snake,.physio-caption{animation:none!important;stroke-dashoffset:0}.physio-head,.physio-eye{animation:none!important;opacity:1}}'}</style>
     </div>
   );
 }
@@ -171,7 +168,7 @@ export default function AccessRouter() {
             <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl animate-pulse" />
             <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'radial-gradient(rgba(186,230,253,.7) 1px, transparent 1px)', backgroundSize: '34px 34px' }} />
             <div className="relative mx-auto w-full max-w-lg text-center animate-[fadeInUp_800ms_ease-out_both]">
-              <WelcomeFlowMark />
+              <WelcomePhysioMark />
               <p className="text-xs font-bold uppercase tracking-[0.32em] text-sky-300 animate-[fadeInUp_900ms_ease-out_both]">FisioAVApro</p>
               <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl animate-[fadeInUp_1s_ease-out_both]">Seja bem-vindo(a), {mapUser(session).fullName}!</h1>
               <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-200 sm:text-base animate-[fadeInUp_1200ms_ease-out_both]">Cuidar em equipe faz toda a diferença. Que este espaço fortaleça a colaboração, o conhecimento e o cuidado com cada paciente.</p>
