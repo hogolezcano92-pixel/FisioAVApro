@@ -84,10 +84,23 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   );
   const activeSessionFinances = viewMode === 'general' ? sessionFinances : monthSessionFinances;
   const activeExpenses = viewMode === 'general' ? expenses : monthExpenses;
-  const received = activeSessionFinances.filter((item) => item.paymentStatus === 'pago')
+  const refundPackagesInPeriod = sessionPackages.filter((pkg) => {
+    if (!pkg.cancellationStatus || pkg.cancellationStatus === 'active') return false;
+    if (viewMode === 'general') return true;
+    const effectiveRefundDate = pkg.refundStatus === 'refunded' ? (pkg.refundDate || pkg.canceledAt || '') : (pkg.canceledAt || '');
+    return effectiveRefundDate.slice(0, 7) === month;
+  });
+  const paidRefunds = refundPackagesInPeriod.filter((pkg) => pkg.refundStatus === 'refunded')
+    .reduce((sum, pkg) => sum + (pkg.refundAmount || 0), 0);
+  const pendingRefunds = refundPackagesInPeriod.filter((pkg) => pkg.refundStatus === 'pending')
+    .reduce((sum, pkg) => sum + (pkg.refundAmount || 0), 0);
+  const canceledUnpaidValue = refundPackagesInPeriod.filter((pkg) => pkg.paymentStatus !== 'pago')
+    .reduce((sum, pkg) => sum + (pkg.cancellationValue || 0), 0);
+  const receivedGross = activeSessionFinances.filter((item) => item.paymentStatus === 'pago')
     .reduce((sum, item) => sum + item.sessionValue, 0);
+  const received = receivedGross - paidRefunds;
   const receivable = activeSessionFinances.filter((item) => item.paymentStatus !== 'pago')
-    .reduce((sum, item) => sum + item.sessionValue, 0);
+    .reduce((sum, item) => sum + item.sessionValue, 0) - canceledUnpaidValue;
   const paidExpenses = activeExpenses.filter((item) => item.paymentStatus === 'pago')
     .reduce((sum, item) => sum + item.amount, 0);
   const pendingExpenses = activeExpenses.filter((item) => item.paymentStatus !== 'pago')
@@ -111,6 +124,14 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       amount: entry.sessionValue,
       status: entry.paymentStatus,
       sessionEntry: entry,
+    })),
+    ...refundPackagesInPeriod.filter((pkg) => (pkg.refundAmount || 0) > 0).map((pkg) => ({
+      id: 'refund-' + pkg.id, kind: 'expense' as const,
+      date: pkg.refundStatus === 'refunded' ? (pkg.refundDate || (pkg.canceledAt || '').slice(0, 10)) : (pkg.canceledAt || '').slice(0, 10),
+      title: 'Estorno de pacote · ' + (patientNames.get(pkg.patientId) || 'Paciente'),
+      subtitle: 'Devolução de sessões não realizadas',
+      amount: pkg.refundAmount || 0,
+      status: pkg.refundStatus === 'refunded' ? 'pago' as const : 'pendente' as const,
     })),
     ...activeExpenses.map((expense) => ({
       id: expense.id, kind: 'expense' as const,
