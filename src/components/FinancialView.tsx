@@ -87,9 +87,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const paidExpenses = activeExpenses.filter((item) => item.paymentStatus === 'pago')
     .reduce((sum, item) => sum + item.amount, 0);
   const pendingExpenses = activeExpenses.filter((item) => item.paymentStatus !== 'pago')
-    .reduce((sum, item) => sum + item.amount, 0);
+    .reduce((sum, item) => sum + item.amount, 0) + pendingRefunds;
   const balance = received - paidExpenses;
-  const totalIncome = received + receivable;
+  const totalIncome = received + receivable - pendingRefunds;
   const maxBar = Math.max(received, paidExpenses, 1);
 
   const entries = [
@@ -198,11 +198,13 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       return;
     }
 
-    const total = patientEntries.reduce((sum, entry) => sum + entry.sessionValue, 0);
-    const totalReceived = patientEntries
-      .filter((entry) => entry.paymentStatus === 'pago')
-      .reduce((sum, entry) => sum + entry.sessionValue, 0);
-    const totalPending = total - totalReceived;
+    const patientRefunds = sessionPackages.filter((pkg) => pkg.patientId === patient.id && pkg.cancellationStatus !== 'active' && (pkg.canceledAt || '').slice(0, 7) === month);
+    const refundedAmount = patientRefunds.filter((pkg) => pkg.refundStatus === 'refunded').reduce((sum, pkg) => sum + (pkg.refundAmount || 0), 0);
+    const pendingRefundAmount = patientRefunds.filter((pkg) => pkg.refundStatus === 'pending').reduce((sum, pkg) => sum + (pkg.refundAmount || 0), 0);
+    const totalGross = patientEntries.reduce((sum, entry) => sum + entry.sessionValue, 0);
+    const totalReceived = patientEntries.filter((entry) => entry.paymentStatus === 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0) - refundedAmount;
+    const totalPending = patientEntries.filter((entry) => entry.paymentStatus !== 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0) + pendingRefundAmount;
+    const total = totalGross - refundedAmount - pendingRefundAmount;
     const paymentMethodLabel = (method?: string | null) =>
       (method || '').toLowerCase().includes('pacote de 5 sessões')
         ? 'Pacote de 5 sessões'
@@ -235,9 +237,12 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       head: [['Resumo do mês', 'Quantidade / Valor']],
       body: [
         ['Atendimentos registrados', String(patientEntries.length)],
-        ['Total dos atendimentos', money(total)],
-        ['Total recebido', money(totalReceived)],
-        ['Total pendente', money(totalPending)],
+        ['Total bruto dos atendimentos', money(totalGross)],
+        ['Estornos já devolvidos', money(refundedAmount)],
+        ['Estornos pendentes', money(pendingRefundAmount)],
+        ['Receita líquida prevista', money(total)],
+        ['Total recebido líquido', money(totalReceived)],
+        ['Total pendente / devoluções', money(totalPending)],
       ],
       theme: 'grid',
       styles: { fontSize: 9, cellPadding: 3 },
@@ -255,8 +260,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
         entry.paymentStatus === 'pago' ? 'Recebido' : 'Pendente',
         paymentMethodLabel(entry.paymentMethod),
         money(entry.sessionValue),
-      ]),
-      foot: [['', '', '', '', 'Total', money(total)]],
+      ]).concat(patientRefunds.filter((pkg) => (pkg.refundAmount || 0) > 0).map((pkg) => [formatDatePtBr((pkg.refundDate || (pkg.canceledAt || '').slice(0, 10))), '—', 'Estorno de pacote', pkg.refundStatus === 'refunded' ? 'Devolvido' : 'Pendente', pkg.refundMethod || '—', '-' + money(pkg.refundAmount || 0)])),
+      foot: [['', '', '', '', 'Total líquido', money(total)]],
       showFoot: 'lastPage',
       theme: 'striped',
       styles: { fontSize: 7.5, cellPadding: 2.5, overflow: 'linebreak' },
