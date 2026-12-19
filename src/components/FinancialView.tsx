@@ -206,9 +206,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     const refundedAmount = patientRefunds.filter((pkg) => pkg.refundStatus === 'refunded').reduce((sum, pkg) => sum + (pkg.refundAmount || 0), 0);
     const pendingRefundAmount = patientRefunds.filter((pkg) => pkg.refundStatus === 'pending').reduce((sum, pkg) => sum + (pkg.refundAmount || 0), 0);
     const totalGross = patientEntries.reduce((sum, entry) => sum + entry.sessionValue, 0);
+    const canceledUnpaid = patientRefunds.filter((pkg) => pkg.paymentStatus !== 'pago').reduce((sum, pkg) => sum + (pkg.cancellationValue || 0), 0);
     const totalReceived = patientEntries.filter((entry) => entry.paymentStatus === 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0) - refundedAmount;
-    const totalPending = patientEntries.filter((entry) => entry.paymentStatus !== 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0) + pendingRefundAmount;
-    const total = totalGross - refundedAmount - pendingRefundAmount;
+    const totalPending = patientEntries.filter((entry) => entry.paymentStatus !== 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0) - canceledUnpaid + pendingRefundAmount;
+    const total = totalGross - refundedAmount - pendingRefundAmount - canceledUnpaid;
     const paymentMethodLabel = (method?: string | null) =>
       (method || '').toLowerCase().includes('pacote de 5 sessões')
         ? 'Pacote de 5 sessões'
@@ -242,6 +243,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       body: [
         ['Atendimentos registrados', String(patientEntries.length)],
         ['Total bruto dos atendimentos', money(totalGross)],
+        ['Valor cancelado não recebido', money(canceledUnpaid)],
         ['Estornos já devolvidos', money(refundedAmount)],
         ['Estornos pendentes', money(pendingRefundAmount)],
         ['Receita líquida prevista', money(total)],
