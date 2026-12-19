@@ -606,7 +606,7 @@ export interface FinancialSessionEntry {
 
 export interface SessionPackage {
  id: string; userId: string; patientId: string; packageName: string; totalSessions: number; completedSessions: number; totalValue: number; paymentStatus: 'pago' | 'pendente'; paymentReceivedAt?: string | null; sourceFinancialEntryId?: string | null;
- cancellationStatus?: 'active' | 'partially_cancelled' | 'cancelled'; canceledAt?: string | null; cancellationReason?: string | null;
+ cancellationStatus?: 'active' | 'partially_cancelled' | 'cancelled'; canceledAt?: string | null; cancellationReason?: string | null; cancellationValue?: number;
  refundAmount?: number; refundStatus?: 'none' | 'pending' | 'refunded'; refundDate?: string | null; refundMethod?: string | null;
 }
 export interface SessionPackageAppointment { id: string; packageId: string; appointmentId: string; }
