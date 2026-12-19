@@ -125,7 +125,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       status: entry.paymentStatus,
       sessionEntry: entry,
     })),
-    ...refundPackagesInPeriod.filter((pkg) => (pkg.refundAmount || 0) > 0).map((pkg) => ({
+    ...refundPackagesInPeriod.filter((pkg) => (pkg.refundAmount || 0) > 0 && pkg.refundStatus !== 'none').map((pkg) => ({
       id: 'refund-' + pkg.id, kind: 'expense' as const,
       date: pkg.refundStatus === 'refunded' ? (pkg.refundDate || (pkg.canceledAt || '').slice(0, 10)) : (pkg.canceledAt || '').slice(0, 10),
       title: 'Estorno de pacote · ' + (patientNames.get(pkg.patientId) || 'Paciente'),
@@ -287,7 +287,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
         entry.paymentStatus === 'pago' ? 'Recebido' : 'Pendente',
         paymentMethodLabel(entry.paymentMethod),
         money(entry.sessionValue),
-      ]).concat(patientRefunds.filter((pkg) => (pkg.refundAmount || 0) > 0).map((pkg) => [formatDatePtBr((pkg.refundDate || (pkg.canceledAt || '').slice(0, 10))), '—', 'Estorno de pacote', pkg.refundStatus === 'refunded' ? 'Devolvido' : 'Pendente', pkg.refundMethod || '—', '-' + money(pkg.refundAmount || 0)])),
+      ]).concat(patientRefunds.filter((pkg) => (pkg.refundAmount || 0) > 0 && pkg.refundStatus !== 'none').map((pkg) => [formatDatePtBr((pkg.refundDate || (pkg.canceledAt || '').slice(0, 10))), '—', 'Estorno de pacote', pkg.refundStatus === 'refunded' ? 'Devolvido' : 'Pendente', pkg.refundMethod || '—', '-' + money(pkg.refundAmount || 0)])),
       foot: [['', '', '', '', 'Total líquido', money(total)]],
       showFoot: 'lastPage',
       theme: 'striped',
