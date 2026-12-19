@@ -1007,6 +1007,15 @@ export async function cancelSessionPackage(
   return { id: String(row.id), userId: String(row.user_id), patientId: String(row.patient_id), packageName: String(row.package_name), totalSessions: Number(row.total_sessions), completedSessions: Number(row.completed_sessions), totalValue: Number(row.total_value), paymentStatus: row.payment_status as 'pago' | 'pendente', paymentReceivedAt: row.payment_received_at ? String(row.payment_received_at) : null, sourceFinancialEntryId: row.source_financial_entry_id ? String(row.source_financial_entry_id) : null, cancellationStatus: row.cancellation_status as SessionPackage['cancellationStatus'], cancellationValue: Number(row.cancellation_value ?? 0), canceledAt: row.canceled_at ? String(row.canceled_at) : null, cancellationReason: row.cancellation_reason ? String(row.cancellation_reason) : null, refundAmount: Number(row.refund_amount ?? 0), refundStatus: row.refund_status as SessionPackage['refundStatus'], refundDate: row.refund_date ? String(row.refund_date) : null, refundMethod: row.refund_method ? String(row.refund_method) : null };
 }
 
+export async function markSessionPackageRefunded(
+  user: AuthSessionUser,
+  input: { packageId: string; refundDate: string; refundMethod: string }
+): Promise<void> {
+  if (user.mode !== 'supabase' || !supabase) throw new Error('O controle de estornos exige conexão com o Supabase.');
+  const { error } = await supabase.rpc('mark_session_package_refunded', { p_package_id: input.packageId, p_refund_date: input.refundDate, p_refund_method: input.refundMethod });
+  if (error) throw new Error('Não foi possível registrar a devolução: ' + error.message);
+}
+
 export async function saveFinancialExpense(
   user: AuthSessionUser,
   expense: Omit<FinancialExpense, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
