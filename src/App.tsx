@@ -43,6 +43,7 @@ import {
   linkAppointmentToSessionPackage,
   createSessionPackage,
   cancelSessionPackage,
+  markSessionPackageRefunded,
   savePatientExerciseLog,
   savePatientExercisePrescription,
   saveAssessmentRecord,
@@ -1179,6 +1180,11 @@ export default function App() {
                 await createSessionPackage(authUser, input);
                 await refreshSnapshot(authUser);
                 notify('success', 'Pacote criado e valor lançado uma única vez no financeiro.');
+              }}
+              onMarkPackageRefunded={async (input) => {
+                await markSessionPackageRefunded(authUser, input);
+                await refreshSnapshot(authUser);
+                notify('success', 'Devolução registrada no histórico financeiro.');
               }}
               onCancelSessionPackage={async (input) => {
                 await cancelSessionPackage(authUser, input);
