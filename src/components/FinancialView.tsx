@@ -219,9 +219,11 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   const generatePatientMonthlyReport = () => {
     const patient = patients.find((item) => item.id === reportPatientId) || patients[0];
     if (!patient) return;
+    const reportDate = (entry: FinancialSessionEntry) =>
+      entry.paymentStatus === 'pago' ? (entry.paymentReceivedAt || entry.sessionDate) : entry.sessionDate;
     const patientEntries = sessionFinances
-      .filter((entry) => entry.patientId === patient.id && entry.sessionDate.startsWith(month))
-      .sort((a, b) => a.sessionDate.localeCompare(b.sessionDate) || (a.sessionTime || '').localeCompare(b.sessionTime || ''));
+      .filter((entry) => entry.patientId === patient.id && reportDate(entry).startsWith(month))
+      .sort((a, b) => reportDate(a).localeCompare(reportDate(b)) || (a.sessionTime || '').localeCompare(b.sessionTime || ''));
     if (patientEntries.length === 0) {
       window.alert('Não há atendimentos financeiros registrados para este paciente no mês selecionado.');
       return;
@@ -283,7 +285,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
       startY: (doc as any).lastAutoTable.finalY + 8,
       head: [['Data', 'Horário', 'Descrição', 'Pagamento', 'Forma', 'Valor']],
       body: patientEntries.map((entry) => [
-        formatDatePtBr(entry.sessionDate),
+        formatDatePtBr(reportDate(entry)),
         entry.sessionTime || '—',
         sessionPackages.some((pkg) => pkg.sourceFinancialEntryId === entry.id)
           ? 'Pacote de sessões'
