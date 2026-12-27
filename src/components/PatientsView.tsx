@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Archive,
   ArrowLeft,
   FolderOpen,
   Pencil,
@@ -33,6 +34,7 @@ interface PatientsViewProps {
     patient: Omit<PatientRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
   ) => Promise<PatientRecord>;
   onRequestDeletePatient: (patient: PatientRecord) => void;
+  onArchivePatient: (patient: PatientRecord) => void;
   onOpenPatientRecord: (patientId: string) => void;
   onBackToDashboard: () => void;
 }
@@ -67,6 +69,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
   documents,
   onSavePatient,
   onRequestDeletePatient,
+  onArchivePatient,
   onOpenPatientRecord,
   onBackToDashboard,
 }) => {
@@ -149,6 +152,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
       allergies: p.allergies,
       clinicalNotes: p.clinicalNotes,
       treatmentStatus: p.treatmentStatus,
+      archivedAt: p.archivedAt ?? null,
       lgpdConsent: p.lgpdConsent,
     });
     setErrorMsg('');
@@ -369,7 +373,16 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onRequestDeletePatient(p)}
+                      onClick={() => onArchivePatient(p)}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-amber-200 px-2.5 text-xs font-medium text-amber-700 hover:bg-amber-50"
+                      aria-label={`Arquivar paciente ${p.fullName}`}
+                      title="Arquivar paciente"
+                    >
+                      <Archive className="h-3.5 w-3.5" /><span className="hidden sm:inline">Arquivar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRequestDeletePatient(p)
                       className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                       aria-label={`Excluir paciente ${p.fullName}`}
                       title="Excluir paciente"
@@ -670,6 +683,75 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
               </div>
             </form>
           </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+
+export const ArchiveView: React.FC<{
+  patients: PatientRecord[];
+  onRestorePatient: (patient: PatientRecord) => void;
+  onOpenPatientRecord: (patientId: string) => void;
+  onBackToDashboard: () => void;
+}> = ({ patients, onRestorePatient, onOpenPatientRecord, onBackToDashboard }) => {
+  const [query, setQuery] = useState('');
+  const filtered = patients.filter((patient) => {
+    const q = query.trim().toLocaleLowerCase('pt-BR');
+    return !q || patient.fullName.toLocaleLowerCase('pt-BR').includes(q) ||
+      patient.cpf.toLowerCase().includes(q) || patient.phone.toLowerCase().includes(q);
+  });
+
+  return (
+    <div className="mx-auto max-w-[1280px] space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <button type="button" onClick={onBackToDashboard} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:underline">
+          <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao Painel Inicial
+        </button>
+        <div className="mt-2 flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-display text-xl font-bold text-[#0B1F3A] sm:text-2xl">Arquivos</h1>
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">Pacientes inativos e todo o histórico clínico e financeiro preservado.</p>
+          </div>
+          <div className="rounded-xl bg-slate-100 px-4 py-2 text-center">
+            <div className="text-xl font-bold tabular-nums text-[#0B1F3A]">{patients.length}</div>
+            <div className="text-[10px] font-medium text-slate-500">Arquivados</div>
+          </div>
+        </div>
+        <div className="relative mt-4">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar paciente por nome, telefone ou CPF..." className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-100" />
+        </div>
+      </section>
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <Archive className="mx-auto mb-3 h-8 w-8 text-slate-300" />
+          <p className="text-sm font-semibold text-slate-700">{patients.length ? 'Nenhum paciente encontrado.' : 'Nenhum paciente arquivado.'}</p>
+          <p className="mt-1 text-xs text-slate-500">Pacientes arquivados manualmente ou com status Alta aparecerão aqui.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {filtered.map((patient) => (
+            <article key={patient.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <button type="button" onClick={() => onOpenPatientRecord(patient.id)} className="break-words text-left font-display text-base font-bold text-[#0B1F3A] hover:text-[#1D4ED8] hover:underline">{patient.fullName}</button>
+                  <p className="mt-1 text-xs text-slate-500">{patient.phone || 'Telefone não informado'} · Arquivado em {formatDatePtBr(patient.archivedAt || patient.updatedAt)}</p>
+                  <p className="mt-2 text-xs text-slate-600">{patient.physiotherapyDiagnosis || patient.medicalDiagnosis || 'Diagnóstico não informado'}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">Inativo</span>
+              </div>
+              <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
+                <button type="button" onClick={() => onOpenPatientRecord(patient.id)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 text-xs font-semibold text-white hover:bg-[#1D4ED8]">
+                  <FolderOpen className="h-3.5 w-3.5" /> Abrir histórico completo
+                </button>
+                <button type="button" onClick={() => onRestorePatient(patient)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-200 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
+                  Restaurar paciente
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </div>
