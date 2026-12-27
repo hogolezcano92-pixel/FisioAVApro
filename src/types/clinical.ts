@@ -498,6 +498,7 @@ export interface PatientRecord {
   allergies: string;
   clinicalNotes: string;
   treatmentStatus: TreatmentStatus;
+  archivedAt?: string | null;
   lgpdConsent: boolean;
   createdAt: string;
   updatedAt: string;
