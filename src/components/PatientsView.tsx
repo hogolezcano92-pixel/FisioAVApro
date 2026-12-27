@@ -382,7 +382,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onRequestDeletePatient(p)
+                      onClick={() => onRequestDeletePatient(p)}
                       className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-2.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                       aria-label={`Excluir paciente ${p.fullName}`}
                       title="Excluir paciente"
