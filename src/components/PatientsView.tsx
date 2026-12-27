@@ -14,8 +14,10 @@ import {
   AssessmentRecord,
   ClinicalDocumentRecord,
   DailyEvolutionRecord,
+  FinancialSessionEntry,
   PatientRecord,
   ReassessmentRecord,
+  SessionPackage,
   TreatmentStatus,
 } from '../types/clinical';
 import {
@@ -692,10 +694,12 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
 
 export const ArchiveView: React.FC<{
   patients: PatientRecord[];
+  sessionFinances: FinancialSessionEntry[];
+  sessionPackages: SessionPackage[];
   onRestorePatient: (patient: PatientRecord) => void;
   onOpenPatientRecord: (patientId: string) => void;
   onBackToDashboard: () => void;
-}> = ({ patients, onRestorePatient, onOpenPatientRecord, onBackToDashboard }) => {
+}> = ({ patients, sessionFinances, sessionPackages, onRestorePatient, onOpenPatientRecord, onBackToDashboard }) => {
   const [query, setQuery] = useState('');
   const filtered = patients.filter((patient) => {
     const q = query.trim().toLocaleLowerCase('pt-BR');
@@ -732,7 +736,13 @@ export const ArchiveView: React.FC<{
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {filtered.map((patient) => (
+          {filtered.map((patient) => {
+            const entries = sessionFinances.filter((entry) => entry.patientId === patient.id);
+            const packages = sessionPackages.filter((item) => item.patientId === patient.id);
+            const received = entries.filter((entry) => entry.paymentStatus === 'pago').reduce((sum, entry) => sum + entry.sessionValue, 0);
+            const pending = entries.filter((entry) => entry.paymentStatus === 'pendente').reduce((sum, entry) => sum + entry.sessionValue, 0);
+            const currency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            return (
             <article key={patient.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -741,6 +751,14 @@ export const ArchiveView: React.FC<{
                   <p className="mt-2 text-xs text-slate-600">{patient.physiotherapyDiagnosis || patient.medicalDiagnosis || 'Diagnóstico não informado'}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">Inativo</span>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <div><div className="text-[10px] text-slate-500">Lançamentos</div><div className="text-sm font-bold text-[#0B1F3A]">{entries.length}</div></div>
+                <div><div className="text-[10px] text-slate-500">Recebido</div><div className="text-xs font-bold text-emerald-700">{currency(received)}</div></div>
+                <div><div className="text-[10px] text-slate-500">Pendente</div><div className="text-xs font-bold text-amber-700">{currency(pending)}</div></div>
+                <div className="col-span-3 border-t border-slate-200 pt-2 text-[10px] text-slate-500">
+                  {packages.length} pacote(s) arquivado(s) · Valores e pagamentos mantidos no histórico.
+                </div>
               </div>
               <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
                 <button type="button" onClick={() => onOpenPatientRecord(patient.id)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 text-xs font-semibold text-white hover:bg-[#1D4ED8]">
@@ -751,7 +769,8 @@ export const ArchiveView: React.FC<{
                 </button>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
