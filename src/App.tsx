@@ -880,7 +880,7 @@ export default function App() {
           onNavigate={handleNavigate}
           activeSessionSpecialtyIds={activeSet}
           patientsCount={activeSnapshot.patients.length}
-          documentsCount={snapshot.documents.length}
+          documentsCount={activeSnapshot.documents.length}
           user={authUser}
           onSignOut={handleSignOut}
           onOpenNotification={(patientId) => { setPortalPatientFocus(patientId); handleNavigate({ type: 'patient-portal' }); }}
@@ -900,8 +900,8 @@ export default function App() {
                 setRoute({ type: 'assessment', specialtyId: asm.specialtyId });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              patientsCount={snapshot.patients.length}
-              documentsCount={snapshot.documents.length}
+              patientsCount={activeSnapshot.patients.length}
+              documentsCount={activeSnapshot.documents.length}
               evolutionsCount={activeSnapshot.evolutions.length}
               appointments={activeSnapshot.appointments}
               patients={activeSnapshot.patients}
@@ -1151,7 +1151,7 @@ export default function App() {
               reassessment={reassessment}
               patients={activeSnapshot.patients}
               sessionAssessments={sessionAssessmentsList}
-              savedAssessments={snapshot.assessments}
+              savedAssessments={activeSnapshot.assessments}
               onChange={setReassessment}
               onImportFromAssessment={handleImportAssessmentToReassessment}
               onSaveToRecord={handleSaveReassessmentToRecord}
