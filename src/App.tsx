@@ -967,6 +967,8 @@ export default function App() {
           {route.type === 'archive' && (
             <ArchiveView
               patients={snapshot.patients.filter((patient) => !!patient.archivedAt)}
+              sessionFinances={snapshot.sessionFinances}
+              sessionPackages={snapshot.sessionPackages}
               onRestorePatient={async (patient) => {
                 const restoredStatus = patient.treatmentStatus === 'alta' ? 'em_acompanhamento' : patient.treatmentStatus;
                 await savePatient(authUser, { ...patient, treatmentStatus: restoredStatus, archivedAt: null });
