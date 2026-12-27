@@ -88,6 +88,7 @@ function mapPatientFromDb(row: Record<string, unknown>): PatientRecord {
     allergies: String(row.allergies ?? ''),
     clinicalNotes: String(row.clinical_notes ?? ''),
     treatmentStatus: (row.treatment_status as PatientRecord['treatmentStatus']) || 'em_acompanhamento',
+    archivedAt: row.archived_at ? String(row.archived_at) : null,
     lgpdConsent: Boolean(row.lgpd_consent ?? true),
     createdAt: String(row.created_at ?? new Date().toISOString()),
     updatedAt: String(row.updated_at ?? new Date().toISOString()),
@@ -437,6 +438,7 @@ export async function savePatient(
       userId: user.id,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
+      archivedAt: patient.archivedAt || (patient.treatmentStatus === 'alta' ? now : null),
     };
     sessionMemoryStore = {
       ...sessionMemoryStore,
@@ -466,6 +468,7 @@ export async function savePatient(
     allergies: patient.allergies.trim(),
     clinical_notes: patient.clinicalNotes.trim(),
     treatment_status: patient.treatmentStatus,
+    archived_at: patient.archivedAt || (patient.treatmentStatus === 'alta' ? now : null),
     lgpd_consent: patient.lgpdConsent,
   };
 
