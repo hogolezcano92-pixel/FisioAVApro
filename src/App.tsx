@@ -15,7 +15,7 @@ import { FinancialView } from './components/FinancialView';
 import { InstrumentsLibraryView } from './components/InstrumentsLibraryView';
 import { MobileNav } from './components/MobileNav';
 import { PatientRecordView } from './components/PatientRecordView';
-import { PatientsView } from './components/PatientsView';
+import { ArchiveView, PatientsView } from './components/PatientsView';
 import { PatientPortalManagement } from './components/PatientPortalManagement';
 import { ReassessmentView } from './components/ReassessmentView';
 import { SettingsView } from './components/SettingsView';
@@ -319,6 +319,28 @@ export default function App() {
   };
 
   const activeSet = useMemo(() => new Set(activeSpecialtyIds), [activeSpecialtyIds]);
+
+  const activeSnapshot = useMemo(() => {
+    const patients = snapshot.patients.filter((patient) => !patient.archivedAt);
+    const patientIds = new Set(patients.map((patient) => patient.id));
+    const packages = snapshot.sessionPackages.filter((item) => patientIds.has(item.patientId));
+    const packageIds = new Set(packages.map((item) => item.id));
+    return {
+      ...snapshot,
+      patients,
+      assessments: snapshot.assessments.filter((item) => !!item.patientId && patientIds.has(item.patientId)),
+      evolutions: snapshot.evolutions.filter((item) => !!item.patientId && patientIds.has(item.patientId)),
+      reassessments: snapshot.reassessments.filter((item) => !!item.patientId && patientIds.has(item.patientId)),
+      documents: snapshot.documents.filter((item) => patientIds.has(item.patientId)),
+      treatmentPlans: snapshot.treatmentPlans.filter((item) => patientIds.has(item.patientId)),
+      appointments: snapshot.appointments.filter((item) => patientIds.has(item.patientId)),
+      sessionFinances: snapshot.sessionFinances.filter((item) => patientIds.has(item.patientId)),
+      sessionPackages: packages,
+      sessionPackageAppointments: snapshot.sessionPackageAppointments.filter((item) => packageIds.has(item.packageId)),
+      exercisePrescriptions: snapshot.exercisePrescriptions.filter((item) => patientIds.has(item.patientId)),
+      exerciseLogs: snapshot.exerciseLogs.filter((item) => patientIds.has(item.patientId)),
+    };
+  }, [snapshot]);
 
   const sessionAssessmentsList = useMemo(
     () => activeSpecialtyIds.map((id) => assessments[id]).filter(Boolean),
@@ -846,8 +868,8 @@ export default function App() {
         onNavigate={handleNavigate}
         sessionAssessmentsCount={activeSpecialtyIds.length}
         activeSessionSpecialtyIds={activeSet}
-        patientsCount={snapshot.patients.length}
-        documentsCount={snapshot.documents.length}
+        patientsCount={activeSnapshot.patients.length}
+        documentsCount={activeSnapshot.documents.length}
         user={authUser}
         onSignOut={handleSignOut}
       />
@@ -868,7 +890,7 @@ export default function App() {
             <Dashboard
               assessments={assessments}
               activeSpecialtyIds={activeSpecialtyIds}
-              savedAssessments={snapshot.assessments}
+              savedAssessments={activeSnapshot.assessments}
               onOpenSavedAssessment={(asm) => {
                 setAssessments((prev) => ({ ...prev, [asm.specialtyId]: asm }));
                 setActiveSpecialtyIds((prev) =>
@@ -880,10 +902,10 @@ export default function App() {
               }}
               patientsCount={snapshot.patients.length}
               documentsCount={snapshot.documents.length}
-              evolutionsCount={snapshot.evolutions.length}
-              appointments={snapshot.appointments}
-              patients={snapshot.patients}
-              evolutions={snapshot.evolutions}
+              evolutionsCount={activeSnapshot.evolutions.length}
+              appointments={activeSnapshot.appointments}
+              patients={activeSnapshot.patients}
+              evolutions={activeSnapshot.evolutions}
               onOpenSpecialty={(id, initialStep) => openSpecialty(id, initialStep)}
               onNavigate={handleNavigate}
               onStartAppointment={handleStartScheduledAppointment}
@@ -896,8 +918,8 @@ export default function App() {
 
           {route.type === 'calendar' && (
             <CalendarView
-              patients={snapshot.patients}
-              appointments={snapshot.appointments}
+              patients={activeSnapshot.patients}
+              appointments={activeSnapshot.appointments}
               onSaveAppointment={async (appt) => {
                 const saved = await saveAppointment(authUser, appt);
                 await refreshSnapshot(authUser);
@@ -916,16 +938,21 @@ export default function App() {
 
           {route.type === 'patients' && (
             <PatientsView
-              patients={snapshot.patients}
-              assessments={snapshot.assessments}
-              evolutions={snapshot.evolutions}
-              reassessments={snapshot.reassessments}
-              documents={snapshot.documents}
+              patients={activeSnapshot.patients}
+              assessments={activeSnapshot.assessments}
+              evolutions={activeSnapshot.evolutions}
+              reassessments={activeSnapshot.reassessments}
+              documents={activeSnapshot.documents}
               onSavePatient={async (patientInput) => {
                 const saved = await savePatient(authUser, patientInput);
                 await refreshSnapshot(authUser);
                 notify('success', `Cadastro de ${saved.fullName} salvo no sistema.`);
                 return saved;
+              }}
+              onArchivePatient={async (patient) => {
+                await savePatient(authUser, { ...patient, archivedAt: new Date().toISOString() });
+                await refreshSnapshot(authUser);
+                notify('success', `${patient.fullName} foi movido para Arquivos. Todo o histórico foi preservado.`);
               }}
               onRequestDeletePatient={(patient) =>
                 setPendingConfirm({ type: 'delete-patient', patient })
@@ -937,11 +964,25 @@ export default function App() {
             />
           )}
 
+          {route.type === 'archive' && (
+            <ArchiveView
+              patients={snapshot.patients.filter((patient) => !!patient.archivedAt)}
+              onRestorePatient={async (patient) => {
+                const restoredStatus = patient.treatmentStatus === 'alta' ? 'em_acompanhamento' : patient.treatmentStatus;
+                await savePatient(authUser, { ...patient, treatmentStatus: restoredStatus, archivedAt: null });
+                await refreshSnapshot(authUser);
+                notify('success', `${patient.fullName} foi restaurado para Pacientes.`);
+              }}
+              onOpenPatientRecord={(patientId) => handleNavigate({ type: 'patient-record', patientId })}
+              onBackToDashboard={() => handleNavigate({ type: 'dashboard' })}
+            />
+          )}
+
           {route.type === 'patient-portal' && (
             <PatientPortalManagement
-              patients={snapshot.patients}
-              assessments={snapshot.assessments}
-              documents={snapshot.documents}
+              patients={activeSnapshot.patients}
+              assessments={activeSnapshot.assessments}
+              documents={activeSnapshot.documents}
               initialPatientId={portalPatientFocus}
               onBack={() => handleNavigate({ type: 'dashboard' })}
             />
@@ -974,7 +1015,7 @@ export default function App() {
                 await refreshSnapshot(authUser);
                 notify('success', 'Prescrição de exercício atualizada.');
               }}
-              onBackToPatients={() => handleNavigate({ type: 'patients' })}
+              onBackToPatients={() => handleNavigate({ type: activePatientRecord.archivedAt ? 'archive' : 'patients' })}
               onUpdatePatientStatus={async (patient: PatientRecord, status: TreatmentStatus) => {
                 await savePatient(authUser, { ...patient, treatmentStatus: status });
                 await refreshSnapshot(authUser);
@@ -1075,7 +1116,7 @@ export default function App() {
             <AssessmentWorkspace
               key={`${route.specialtyId}-${workspaceInitialStep}-${assessments[route.specialtyId].id}`}
               assessment={assessments[route.specialtyId]}
-              patients={snapshot.patients}
+              patients={activeSnapshot.patients}
               initialStep={workspaceInitialStep}
               onChangeSpecialty={(specialtyId) => openSpecialty(specialtyId, 'identificacao')}
               onChange={handleUpdateAssessment}
@@ -1108,7 +1149,7 @@ export default function App() {
           {route.type === 'reassessment' && (
             <ReassessmentView
               reassessment={reassessment}
-              patients={snapshot.patients}
+              patients={activeSnapshot.patients}
               sessionAssessments={sessionAssessmentsList}
               savedAssessments={snapshot.assessments}
               onChange={setReassessment}
@@ -1143,8 +1184,8 @@ export default function App() {
           {route.type === 'evolution' && (
             <EvolutionView
               evolution={evolution}
-              patients={snapshot.patients}
-              savedEvolutions={snapshot.evolutions}
+              patients={activeSnapshot.patients}
+              savedEvolutions={activeSnapshot.evolutions}
               onChange={setEvolution}
               onSaveToRecord={handleSaveEvolutionToRecord}
               onArchivePdf={async (evo, blob, filename) => {
@@ -1172,10 +1213,10 @@ export default function App() {
           {route.type === 'finance' && (
             <FinancialView
               user={authUser}
-              sessionFinances={snapshot.sessionFinances}
-              sessionPackages={snapshot.sessionPackages}
-              sessionPackageAppointments={snapshot.sessionPackageAppointments}
-              appointments={snapshot.appointments}
+              sessionFinances={activeSnapshot.sessionFinances}
+              sessionPackages={activeSnapshot.sessionPackages}
+              sessionPackageAppointments={activeSnapshot.sessionPackageAppointments}
+              appointments={activeSnapshot.appointments}
               onCreateSessionPackage={async (input) => {
                 await createSessionPackage(authUser, input);
                 await refreshSnapshot(authUser);
@@ -1197,7 +1238,7 @@ export default function App() {
                 notify('success', 'Atendimento vinculado ao pacote. O saldo é atualizado automaticamente quando o atendimento fica como realizado.');
               }}
               expenses={snapshot.expenses}
-              patients={snapshot.patients}
+              patients={activeSnapshot.patients}
               onSaveSessionFinance={async (entry) => {
                 await saveFinancialSessionEntry(authUser, entry);
                 await refreshSnapshot(authUser);
@@ -1219,8 +1260,8 @@ export default function App() {
 
           {route.type === 'documents' && (
             <DocumentsHubView
-              documents={snapshot.documents}
-              patients={snapshot.patients}
+              documents={activeSnapshot.documents}
+              patients={activeSnapshot.patients}
               onPreviewDocument={handlePreviewOrPrintDocument}
               onDownloadDocument={handleDownloadDocument}
               onPrintDocument={handlePreviewOrPrintDocument}
@@ -1242,7 +1283,7 @@ export default function App() {
           {route.type === 'legal-documents' && (
             <LegalDocumentsView
               user={authUser}
-              patients={snapshot.patients}
+              patients={activeSnapshot.patients}
               onBack={() => handleNavigate({ type: 'dashboard' })}
             />
           )}
