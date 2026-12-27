@@ -879,7 +879,7 @@ export default function App() {
           route={route}
           onNavigate={handleNavigate}
           activeSessionSpecialtyIds={activeSet}
-          patientsCount={snapshot.patients.length}
+          patientsCount={activeSnapshot.patients.length}
           documentsCount={snapshot.documents.length}
           user={authUser}
           onSignOut={handleSignOut}
