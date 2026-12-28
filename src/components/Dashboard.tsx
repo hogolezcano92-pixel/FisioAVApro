@@ -241,68 +241,89 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="mx-auto max-w-[1280px] space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       {/* Top Clinical Identification Header */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-4">
-            <Logo />
-            <div className="space-y-1">
-              <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1F3A] sm:text-3xl text-balance">
-                Sistema Clínico de Avaliação Fisioterapêutica
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-                <span className="font-semibold text-slate-900">{PROFESSIONAL_INFO.therapistName}</span>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <span className="font-mono text-xs font-medium text-[#1D4ED8] tabular-nums">
-                  {PROFESSIONAL_INFO.crefito}
-                </span>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <a
-                  href={PROFESSIONAL_INFO.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-slate-600 hover:text-[#1D4ED8] hover:underline"
-                >
-                  <span>lezcanofisioterapia.com.br</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+        <div className="space-y-5">
+          <div className="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-3">
+              <Logo />
+              <div className="space-y-1">
+                <h1 className="font-display text-xl font-bold tracking-tight text-[#0B1F3A] sm:text-2xl">
+                  Sistema Clínico de Avaliação Fisioterapêutica
+                </h1>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 sm:text-sm">
+                  <span className="font-semibold text-slate-900">{PROFESSIONAL_INFO.therapistName}</span>
+                  <span aria-hidden="true" className="text-slate-300">·</span>
+                  <span className="font-mono text-[11px] font-medium text-[#1D4ED8] tabular-nums">{PROFESSIONAL_INFO.crefito}</span>
+                  <a
+                    href={PROFESSIONAL_INFO.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-slate-500 hover:text-[#1D4ED8] hover:underline"
+                  >
+                    <span>lezcanofisioterapia.com.br</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
               </div>
+            </div>
+            <div className="flex items-center gap-2 self-start sm:self-center">
+              {activeRecords.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onRequestClearAll}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Limpar sessão</span>
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
             <button
               type="button"
               onClick={() => onNavigate({ type: 'patients' })}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F3A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#132d52] whitespace-nowrap shrink-0 min-h-[44px]"
+              aria-label={`Abrir pacientes, ${patientsCount} cadastrados`}
+              className="group flex min-h-[112px] flex-1 items-center justify-between gap-4 rounded-2xl bg-[#0B1F3A] px-5 py-4 text-left text-white shadow-sm transition-all hover:bg-[#132d52] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:px-6"
             >
-              <span>Pacientes ({patientsCount})</span>
-              <ArrowRight className="h-4 w-4" />
+              <span className="flex min-w-0 items-center gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
+                  <Users className="h-6 w-6" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-medium text-blue-100">Sua carteira clínica</span>
+                  <span className="mt-0.5 block font-display text-2xl font-bold tabular-nums">{patientsCount} pacientes</span>
+                  <span className="mt-0.5 block text-xs text-blue-100">Acessar prontuários e históricos</span>
+                </span>
+              </span>
+              <ArrowRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
             </button>
-            <button
-              type="button"
-              onClick={() => { setMonthlyReportError(''); setPatientSignature(''); setProfessionalSignature(''); setMonthlyReportSignerName(patients.find((item) => item.id === monthlyReportPatientId)?.fullName || ''); setMonthlyReportOpen(true); }}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-[#0B1F3A] transition-colors hover:border-[#1D4ED8] hover:bg-blue-50 whitespace-nowrap shrink-0 min-h-[44px]"
-            >
-              <FileDown className="h-4 w-4" />
-              <span>Relatório Mensal</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setNewAssessmentModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] whitespace-nowrap shrink-0 min-h-[44px]"
-            >
-              <FilePlus2 className="h-4 w-4" />
-              <span>Nova Avaliação</span>
-            </button>
-            {activeRecords.length > 0 && (
+
+            <div className="grid flex-1 grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={onRequestClearAll}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-red-50 hover:text-red-700 hover:border-red-200 whitespace-nowrap shrink-0 min-h-[44px]"
+                onClick={() => { setMonthlyReportError(''); setPatientSignature(''); setProfessionalSignature(''); setMonthlyReportSignerName(patients.find((item) => item.id === monthlyReportPatientId)?.fullName || ''); setMonthlyReportOpen(true); }}
+                className="group flex min-h-[112px] flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
-                <Trash2 className="h-4 w-4" />
-                <span>Limpar Sessão</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[#0B1F3A] transition-colors group-hover:bg-blue-50 group-hover:text-[#1D4ED8]">
+                  <FileDown className="h-5 w-5" />
+                </span>
+                <span className="mt-3 block font-display text-sm font-bold leading-tight text-[#0B1F3A] sm:text-base">Relatório mensal</span>
+                <span className="mt-1 text-[11px] text-slate-500">Gerar PDF de atendimentos</span>
               </button>
-            )}
+
+              <button
+                type="button"
+                onClick={() => setNewAssessmentModalOpen(true)}
+                className="group flex min-h-[112px] flex-col items-start justify-between rounded-2xl bg-[#1D4ED8] p-4 text-left text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#1E40AF] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white">
+                  <FilePlus2 className="h-5 w-5" />
+                </span>
+                <span className="mt-3 block font-display text-sm font-bold leading-tight sm:text-base">Nova avaliação</span>
+                <span className="mt-1 text-[11px] text-blue-100">Iniciar ficha clínica</span>
+              </button>
+            </div>
           </div>
         </div>
 
