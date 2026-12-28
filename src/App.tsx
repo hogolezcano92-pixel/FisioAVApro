@@ -885,7 +885,7 @@ export default function App() {
           onSignOut={handleSignOut}
           onOpenNotification={(patientId) => { setPortalPatientFocus(patientId); handleNavigate({ type: 'patient-portal' }); }}
         />
-        <main className="flex-1 pb-12">
+        <main className="flex-1 pb-28 lg:pb-12">
           {route.type === 'dashboard' && (
             <Dashboard
               assessments={assessments}
