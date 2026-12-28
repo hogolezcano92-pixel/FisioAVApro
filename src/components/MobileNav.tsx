@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Archive,
   BookOpen,
@@ -47,6 +47,25 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [specialtiesExpanded, setSpecialtiesExpanded] = useState(false);
+  const [compactBar, setCompactBar] = useState(false);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastScrollY.current;
+
+      if (drawerOpen || currentY < 24) setCompactBar(false);
+      else if (delta > 7 && currentY > 90) setCompactBar(true);
+      else if (delta < -7) setCompactBar(false);
+
+      lastScrollY.current = currentY;
+    };
+
+    lastScrollY.current = Math.max(0, window.scrollY);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [drawerOpen]);
 
   const navigateAndClose = (target: ActiveRoute) => {
     onNavigate(target);
@@ -80,7 +99,11 @@ export const MobileNav: React.FC<MobileNavProps> = ({
 
 
       <nav
-        className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[calc(100%-24px)] max-w-md -translate-x-1/2 items-center justify-around rounded-[22px] border border-white/70 bg-white/90 px-1.5 py-2 shadow-[0_12px_36px_rgba(15,23,42,0.22)] backdrop-blur-xl lg:hidden"
+        className={`fixed bottom-[max(10px,env(safe-area-inset-bottom))] left-1/2 z-40 flex items-center justify-around rounded-full border border-white/75 bg-white/90 shadow-[0_8px_24px_rgba(15,23,42,0.16)] backdrop-blur-xl transition-all duration-300 ease-out lg:hidden ${
+          compactBar
+            ? 'w-[min(68%,280px)] -translate-x-1/2 px-1 py-1'
+            : 'w-[calc(100%-32px)] max-w-sm -translate-x-1/2 px-1.5 py-1.5'
+        }`}
         aria-label="Atalhos principais"
       >
         {[
@@ -97,19 +120,20 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               type="button"
               onClick={() => navigateAndClose(item.target)}
               aria-current={item.active ? 'page' : undefined}
-              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 transition-all duration-200 active:scale-95 ${
-                item.active ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800'
-              }`}
+              aria-label={item.label}
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center rounded-full transition-all duration-300 active:scale-95 ${
+                compactBar ? 'gap-0 px-0.5 py-1' : 'gap-0.5 px-1 py-1'
+              } ${item.active ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800'}`}
             >
-              <span className={`flex h-8 w-10 items-center justify-center rounded-xl transition-colors ${
-                item.active ? 'bg-blue-50' : ''
-              }`}>
-                <Icon className="h-[19px] w-[19px]" strokeWidth={item.active ? 2.5 : 2} />
+              <span className={`flex items-center justify-center rounded-full transition-all duration-300 ${
+                compactBar ? 'h-7 w-8' : 'h-7 w-9'
+              } ${item.active ? 'bg-blue-50' : ''}`}>
+                <Icon className={compactBar ? "h-[17px] w-[17px]" : "h-[18px] w-[18px]"} strokeWidth={item.active ? 2.5 : 2} />
               </span>
-              <span className={`max-w-full truncate text-[10px] leading-none ${
-                item.active ? 'font-bold' : 'font-medium'
+              <span className={`max-w-full truncate text-[9px] leading-none transition-all duration-200 ${
+                compactBar ? 'hidden' : item.active ? 'font-bold' : 'font-medium'
               }`}>{item.label}</span>
-              {item.active && <span className="absolute -bottom-0.5 h-0.5 w-5 rounded-full bg-blue-600" />}
+              {item.active && <span className="absolute -bottom-0.5 h-0.5 w-4 rounded-full bg-blue-600" />}
             </button>
           );
         })}
