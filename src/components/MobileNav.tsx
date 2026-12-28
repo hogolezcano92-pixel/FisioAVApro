@@ -78,6 +78,43 @@ export const MobileNav: React.FC<MobileNavProps> = ({
         </div>
       </header>
 
+
+      <nav
+        className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[calc(100%-24px)] max-w-md -translate-x-1/2 items-center justify-around rounded-[22px] border border-white/70 bg-white/90 px-1.5 py-2 shadow-[0_12px_36px_rgba(15,23,42,0.22)] backdrop-blur-xl lg:hidden"
+        aria-label="Atalhos principais"
+      >
+        {[
+          { label: 'Início', icon: LayoutDashboard, active: route.type === 'dashboard', target: { type: 'dashboard' } as ActiveRoute },
+          { label: 'Pacientes', icon: Users, active: route.type === 'patients' || route.type === 'patient-record', target: { type: 'patients' } as ActiveRoute },
+          { label: 'Agenda', icon: CalendarDays, active: route.type === 'calendar', target: { type: 'calendar' } as ActiveRoute },
+          { label: 'Evoluções', icon: ClipboardCheck, active: route.type === 'evolution', target: { type: 'evolution' } as ActiveRoute },
+          { label: 'Financeiro', icon: Wallet, active: route.type === 'finance', target: { type: 'finance' } as ActiveRoute },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => navigateAndClose(item.target)}
+              aria-current={item.active ? 'page' : undefined}
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 transition-all duration-200 active:scale-95 ${
+                item.active ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <span className={`flex h-8 w-10 items-center justify-center rounded-xl transition-colors ${
+                item.active ? 'bg-blue-50' : ''
+              }`}>
+                <Icon className="h-[19px] w-[19px]" strokeWidth={item.active ? 2.5 : 2} />
+              </span>
+              <span className={`max-w-full truncate text-[10px] leading-none ${
+                item.active ? 'font-bold' : 'font-medium'
+              }`}>{item.label}</span>
+              {item.active && <span className="absolute -bottom-0.5 h-0.5 w-5 rounded-full bg-blue-600" />}
+            </button>
+          );
+        })}
+      </nav>
+
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
