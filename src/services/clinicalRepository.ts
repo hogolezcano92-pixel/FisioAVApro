@@ -984,6 +984,65 @@ export async function createSessionPackage(
   };
 }
 
+export async function markSessionPackagePaid(
+  user: AuthSessionUser,
+  input: { packageId: string; paymentDate: string; paymentMethod: string }
+): Promise<void> {
+  if (!input.packageId || !input.paymentDate || !input.paymentMethod) throw new Error('Informe o pacote, a data e a forma de pagamento.');
+  const now = new Date().toISOString();
+  if (user.mode !== 'supabase' || !supabase) {
+    const pkg = sessionMemoryStore.sessionPackages.find((item) => item.id === input.packageId && item.userId === user.id);
+    if (!pkg) throw new Error('Pacote não encontrado ou sem acesso.');
+    if (pkg.cancellationStatus && pkg.cancellationStatus !== 'active') throw new Error('Não é possível receber um pacote cancelado.');
+    if (pkg.paymentStatus === 'pago') return;
+    if (!pkg.sourceFinancialEntryId) throw new Error('Este pacote não possui lançamento financeiro vinculado. Não foi criado outro lançamento para evitar duplicidade.');
+    const finance = sessionMemoryStore.sessionFinances.find((item) => item.id === pkg.sourceFinancialEntryId && item.patientId === pkg.patientId);
+    if (!finance) throw new Error('Lançamento financeiro original do pacote não encontrado. Nenhum novo lançamento foi criado.');
+    sessionMemoryStore = {
+      ...sessionMemoryStore,
+      sessionFinances: sessionMemoryStore.sessionFinances.map((item) => item.id === finance.id
+        ? { ...item, paymentStatus: 'pago', paymentMethod: input.paymentMethod, paymentReceivedAt: input.paymentDate, updatedAt: now }
+        : item),
+      sessionPackages: sessionMemoryStore.sessionPackages.map((item) => item.id === pkg.id
+        ? { ...item, paymentStatus: 'pago', paymentReceivedAt: input.paymentDate }
+        : item),
+    };
+    return;
+  }
+
+  const { data: pkg, error: packageError } = await supabase
+    .from('session_packages')
+    .select('id, patient_id, user_id, source_financial_entry_id, payment_status, cancellation_status')
+    .eq('id', input.packageId)
+    .eq('user_id', user.id)
+    .single();
+  if (packageError || !pkg) throw new Error('Pacote não encontrado ou sem acesso.');
+  if (pkg.cancellation_status && pkg.cancellation_status !== 'active') throw new Error('Não é possível receber um pacote cancelado.');
+  if (pkg.payment_status === 'pago') return;
+  if (!pkg.source_financial_entry_id) throw new Error('Este pacote não possui lançamento financeiro vinculado. Não foi criado outro lançamento para evitar duplicidade.');
+
+  const { data: finance, error: financeError } = await supabase
+    .from('financial_session_entries')
+    .update({ payment_status: 'pago', payment_method: input.paymentMethod, payment_received_at: input.paymentDate })
+    .eq('id', pkg.source_financial_entry_id)
+    .eq('user_id', user.id)
+    .eq('patient_id', pkg.patient_id)
+    .select('id')
+    .maybeSingle();
+  if (financeError || !finance) throw new Error('Não foi possível atualizar o lançamento financeiro original do pacote: ' + (financeError?.message || 'lançamento não encontrado.'));
+
+  const { data: updatedPackage, error: updatePackageError } = await supabase
+    .from('session_packages')
+    .update({ payment_status: 'pago', payment_received_at: input.paymentDate, updated_at: now })
+    .eq('id', input.packageId)
+    .eq('user_id', user.id)
+    .select('id')
+    .maybeSingle();
+  if (updatePackageError || !updatedPackage) {
+    throw new Error('O lançamento financeiro foi atualizado, mas não foi possível sincronizar o status do pacote. Atualize a tela e tente novamente: ' + (updatePackageError?.message || 'pacote não encontrado.'));
+  }
+}
+
 export async function linkAppointmentToSessionPackage(user: AuthSessionUser, packageId: string, appointmentId: string): Promise<void> {
  if (!packageId || !appointmentId) throw new Error('Selecione o pacote e o atendimento.');
  if (user.mode !== 'supabase' || !supabase) throw new Error('O controle de pacotes exige conexão com o Supabase.');
